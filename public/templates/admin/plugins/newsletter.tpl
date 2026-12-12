@@ -7,24 +7,24 @@
     <div id="spy-container" class="col-12 col-md-8 px-0 mb-4" tabindex="0">
       <form role="form" class="newletter-settings">
         <div class="mb-4">
-          <h5 class="fw-bold tracking-tight settings-header">Global Settings</h5>
+          <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.global-settings")}}</h5>
 
           <div class="mb-3">
-            <label class="form-label" for="email-global-blocklist">Global Email Blocklist</label>
+            <label class="form-label" for="email-global-blocklist">{{tx("newsletter:acp.global-blocklist")}}</label>
             <textarea class="form-control blocklist" id="email-global-blocklist" name="email-global-blocklist" placeholder="user@example.com, user2@example.com"></textarea>
             <p class="form-text">
-              List of emails to omit from all newsletters. Comma and newline seperated.
+              {{tx("newsletter:acp.global-blocklist-help")}}
             </p>
           </div>
         </div>
         <div class="mb-4">
-          <h5 class="fw-bold tracking-tight settings-header">Templates</h5>
+          <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.templates")}}</h5>
 
           <div class="">
-            <label class="form-label" for="templates">Select Email Template</label>
+            <label class="form-label" for="templates">{{tx("newsletter:acp.select-template")}}</label>
             <div class="d-flex justify-content-between gap-1">
               <select id="templates" class="form-select">
-                <option value="defaultTemplate">Default Template</option>
+                <option value="defaultTemplate">{{tx("newsletter:acp.default-template")}}</option>
               </select>
               <button class="btn btn-success text-nowrap" type="button" data-action="template.new"><i class="fa fa-fw fa-regular fa-square-plus"></i></button>
               <button class="btn btn-danger text-nowrap" type="button" data-action="template.delete"><i class="fa fa-fw fa-regular fa-trash-can"></i></button>
@@ -33,26 +33,26 @@
           <div id="template-editor" class="quill"></div>
         </div>
         <div class="mb-4">
-          <h5 class="fw-bold tracking-tight settings-header">History</h5>
+          <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.history")}}</h5>
 
-          <div>Show History</div>
+          <div>{{tx("newsletter:acp.show-history")}}</div>
         </div>
         <div class="mb-4">
-          <h5 class="fw-bold tracking-tight settings-header">Send Newsletter</h5>
+          <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.send-newsletter")}}</h5>
 
           <div id="newsletter-editor" class="quill"></div>
 
           <div class="mb-3 form-check form-switch">
 						<input type="checkbox" class="form-check-input" name="use-blocklist" id="use-blocklist">
 						<label class="form-check-label" for="use-blocklist">
-							Use Blocklist
+							{{tx("newsletter:acp.use-blocklist")}}
 						</label>
 					</div>
           <div class="mb-3" id="email-blocklist-div">
-            <label class="form-label" for="email-blocklist">Email Blocklist</label>
+            <label class="form-label" for="email-blocklist">{{tx("newsletter:acp.blocklist")}}</label>
             <textarea class="form-control blocklist" id="email-blocklist" name="email-blocklist" placeholder="user@example.com, user2@example.com"></textarea>
             <p class="form-text">
-              List of emails to omit from this newsletter. Comma and newline seperated.
+              {{tx("newsletter:acp.blocklist-help")}}
             </p>
           </div>
         </div>

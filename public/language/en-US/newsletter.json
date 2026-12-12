@@ -3,5 +3,39 @@
 	"sub-setting": "Newsletters",
 	"sub": "Receive Newsletters",
 	"unsub.info": "This newsletter was sent to you due to your subscription settings.",
-	"unsub.override": "This newsletter was sent to you by a forum administrator and does not follow your normal subscription settings."
+	"unsub.override": "This newsletter was sent to you by a forum administrator and does not follow your normal subscription settings.",
+
+	"modal.title": "Send as Newsletter",
+	"modal.default-subject": "Newsletter Subject",
+	"modal.send": "Send Newsletter",
+	"modal.cancel": "Cancel",
+	"modal.preview": "Newsletter Preview",
+
+	"groups.label": "Send newsletter to these groups.",
+	"groups.everyone": "Everyone",
+	"groups.administrators": "Administrators",
+
+	"options.label": "Options",
+	"options.override": "Override user subscription settings?",
+	"options.blocklist": "Use email blocklist?",
+	"options.blocklist-help": "Enter emails to blocklist. Comma/newline/space separated.",
+	"options.prefix-title": "Prefix email subject with forum title?",
+
+	"alert.sent": "Newsletter Sent",
+	"alert.confirm-send": "Are you sure you want to send this newsletter?",
+	"error.no-groups": "No groups selected.",
+
+	"acp.title": "Newsletter",
+	"acp.global-settings": "Global Settings",
+	"acp.global-blocklist": "Global Email Blocklist",
+	"acp.global-blocklist-help": "List of emails to omit from all newsletters. Comma and newline separated.",
+	"acp.templates": "Templates",
+	"acp.select-template": "Select Email Template",
+	"acp.default-template": "Default Template",
+	"acp.history": "History",
+	"acp.show-history": "Show History",
+	"acp.send-newsletter": "Send Newsletter",
+	"acp.use-blocklist": "Use Blocklist",
+	"acp.blocklist": "Email Blocklist",
+	"acp.blocklist-help": "List of emails to omit from this newsletter. Comma and newline separated."
 }

@@ -63,8 +63,10 @@ define('admin/plugins/newsletter', [
       //$newsletter.fadeIn()
     }
 
-    $('#newsletter-send').click(() => {
-      bootbox.confirm('Are you sure you want to send this newsletter?', okay => {
+    $('#newsletter-send').click(async () => {
+      const confirmText = await translator.translate('[[newsletter:alert.confirm-send]]')
+
+      bootbox.confirm(confirmText, okay => {
         if (!okay) return
 
         let subject = $('#newsletter-subject').val()
@@ -74,7 +76,7 @@ define('admin/plugins/newsletter', [
         let blocklist = $blocklistCheck[0].checked ? $blocklist.val().split(/[\n, ]+/).filter(e => e).map(e => e.trim()) : []
         let prefixTitle = $('#checkbox-prefix-title')[0].checked
 
-        if (!groups.length) return app.alertError(new Error('No groups selected.'))
+        if (!groups.length) return alerts.error('[[newsletter:error.no-groups]]')
 
         socket.emit('admin.Newsletter.send', {
           subject,
@@ -85,9 +87,9 @@ define('admin/plugins/newsletter', [
           prefixTitle,
         }, err => {
           if (err) {
-            app.alertError(err)
+            alerts.error(err)
           } else {
-            app.alertSuccess('Newsletter Sent Successfully!')
+            alerts.success('[[newsletter:alert.sent]]')
           }
         })
       })

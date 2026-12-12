@@ -35,8 +35,13 @@ $('document').ready(function () {
       const $composer = $('.composer[data-uuid="' + data.post_uuid + '"]')
       const groups = await socket.emit('admin.Newsletter.getGroups')
 
-      let title = 'Send as Newsletter'
-      let subject = $composer.find('.title').val() || 'Newsletter Subject'
+      let [title, defaultSubject, sendLabel, cancelLabel] = await Promise.all([
+        translate('[[newsletter:modal.title]]'),
+        translate('[[newsletter:modal.default-subject]]'),
+        translate('[[newsletter:modal.send]]'),
+        translate('[[newsletter:modal.cancel]]'),
+      ])
+      let subject = $composer.find('.title').val() || defaultSubject
       let textarea = $composer.find('textarea');
       let body = await socket.emit('plugins.composer.renderPreview', textarea.val())
 
@@ -57,7 +62,7 @@ $('document').ready(function () {
           size: 'large',
           buttons: {
             send: {
-              label: 'Send Newsletter',
+              label: sendLabel,
               className: 'btn-success',
               callback: async () => {
                 let groups = getSelectedGroups()
@@ -65,18 +70,18 @@ $('document').ready(function () {
                 let blocklist = $blacklistCheck[0].checked ? $blacklist.val().split(/[\n, ]+/).filter(e => e).map(e => e.trim()) : []
 
                 if (!groups.length) {
-                  alertType('error', new Error('No groups selected.'))
+                  alertType('error', '[[newsletter:error.no-groups]]')
                   return false
                 }
 
                 await socket.emit('admin.Newsletter.send', {subject, body, groups, override, blocklist})
                 // TODO: return info
 
-                alertType('success', 'Newsletter Sent')
+                alertType('success', '[[newsletter:alert.sent]]')
               }
             },
             cancel: {
-              label: 'Cancel',
+              label: cancelLabel,
               className: 'btn-default',
               callback: () => {}
             }
