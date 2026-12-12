@@ -120,13 +120,74 @@ define('admin/plugins/newsletter', [
 
     $('.newsletter-history .timeago').timeago()
 
+    // Templates
+    let templates = {}
+    const $templates = $('#templates')
+    const $templateName = $('#template-name')
+    const $templateContent = $('#template-content')
+
+    function showTemplate (id) {
+      const template = templates[id] || { name: '', content: '' }
+
+      $templates.val(template.id ? String(template.id) : '')
+      $templateName.val(template.name)
+      $templateContent.val(template.content)
+    }
+
+    socket.emit('admin.Newsletter.getTemplates', {}, (err, list) => {
+      if (err) return alerts.error(err)
+
+      list.forEach(template => { templates[template.id] = template })
+    })
+
+    $templates.on('change', () => showTemplate($templates.val()))
+
+    $('[data-action="template.new"]').on('click', () => showTemplate(''))
+
+    $('[data-action="template.save"]').on('click', () => {
+      const data = {
+        id: $templates.val(),
+        name: $templateName.val(),
+        content: $templateContent.val(),
+      }
+
+      socket.emit('admin.Newsletter.saveTemplate', data, (err, template) => {
+        if (err) return alerts.error(err)
+
+        if (!templates[template.id]) $templates.append($('<option>').val(template.id))
+        $templates.find(`option[value="${template.id}"]`).text(template.name)
+
+        templates[template.id] = template
+        showTemplate(template.id)
+
+        alerts.success('[[newsletter:acp.template-saved]]')
+      })
+    })
+
+    $('[data-action="template.delete"]').on('click', async () => {
+      const id = $templates.val()
+      if (!id) return showTemplate('')
+
+      const confirmText = await translator.translate('[[newsletter:acp.confirm-delete-template]]')
+
+      bootbox.confirm(confirmText, okay => {
+        if (!okay) return
+
+        socket.emit('admin.Newsletter.deleteTemplate', { id }, err => {
+          if (err) return alerts.error(err)
+
+          delete templates[id]
+          $templates.find(`option[value="${id}"]`).remove()
+          showTemplate('')
+
+          alerts.success('[[newsletter:acp.template-deleted]]')
+        })
+      })
+    })
+
     // Load saved blocklist.
     socket.emit('admin.Newsletter.getBlocklist', {}, (err, blocklist) => {
       if (!err && blocklist) $blocklistText.val(blocklist)
-    })
-
-    let templateEditor = new quill('#template-editor', {
-      theme: 'snow'
     })
 
     let newletterEditor = new quill('#newsletter-editor', {

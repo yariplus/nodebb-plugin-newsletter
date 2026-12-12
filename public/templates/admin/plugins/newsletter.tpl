@@ -20,17 +20,29 @@
         <div class="mb-4">
           <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.templates")}}</h5>
 
-          <div class="">
+          <div class="mb-3">
             <label class="form-label" for="templates">{{tx("newsletter:acp.select-template")}}</label>
             <div class="d-flex justify-content-between gap-1">
               <select id="templates" class="form-select">
-                <option value="defaultTemplate">{{tx("newsletter:acp.default-template")}}</option>
+                <option value="">{{tx("newsletter:acp.new-template")}}</option>
+                {{{ each templates }}}
+                <option value="{./id}">{./name}</option>
+                {{{ end }}}
               </select>
-              <button class="btn btn-success text-nowrap" type="button" data-action="template.new"><i class="fa fa-fw fa-regular fa-square-plus"></i></button>
-              <button class="btn btn-danger text-nowrap" type="button" data-action="template.delete"><i class="fa fa-fw fa-regular fa-trash-can"></i></button>
+              <button class="btn btn-success text-nowrap" type="button" data-action="template.new" title="{{tx("newsletter:acp.new-template")}}"><i class="fa fa-fw fa-regular fa-square-plus"></i></button>
+              <button class="btn btn-danger text-nowrap" type="button" data-action="template.delete" title="{{tx("newsletter:acp.delete-template")}}"><i class="fa fa-fw fa-regular fa-trash-can"></i></button>
             </div>
           </div>
-          <div id="template-editor" class="quill"></div>
+          <div class="mb-3">
+            <label class="form-label" for="template-name">{{tx("newsletter:acp.template-name")}}</label>
+            <input type="text" class="form-control" id="template-name" maxlength="255">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="template-content">{{tx("newsletter:acp.template-content")}}</label>
+            <textarea class="form-control font-monospace template-content" id="template-content" spellcheck="false" placeholder="&lt;h1&gt;Monthly Update&lt;/h1&gt;&#10;&#123;body&#125;"></textarea>
+            <p class="form-text">{{tx("newsletter:acp.template-help")}}</p>
+          </div>
+          <button class="btn btn-primary" type="button" data-action="template.save">{{tx("newsletter:acp.save-template")}}</button>
         </div>
         <div class="mb-4">
           <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.history")}}</h5>
