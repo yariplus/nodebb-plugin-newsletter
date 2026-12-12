@@ -3,11 +3,24 @@
   [[newsletter:modal.already-sent]] {sentDate}
 </div>
 <!-- ENDIF sentAt -->
+<!-- IF templates.length -->
+<div class="mb-3">
+  <label class="form-label" for="newsletter-template">[[newsletter:modal.template]]</label>
+  <select class="form-select" id="newsletter-template">
+    <option value="">[[newsletter:modal.no-template]]</option>
+    <!-- BEGIN templates -->
+    <option value="{templates.id}">{templates.name}</option>
+    <!-- END templates -->
+  </select>
+</div>
+<!-- ENDIF templates.length -->
 <p>[[newsletter:modal.preview]]</p>
 <div style="border: solid #777 1px; padding: 2em;">
   {subject}
   <hr style="border-top-color: #777;">
-  <!-- IMPORT emails/newsletter.tpl -->
+  <div id="newsletter-preview-body">
+    <!-- IMPORT emails/newsletter.tpl -->
+  </div>
 </div>
 <hr>
 <div id="newsletter" class="admin">

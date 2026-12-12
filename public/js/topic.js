@@ -46,8 +46,9 @@ $('document').ready(function () {
   // tid: The topic the newsletter was taken from, if any.
   // sentAt: When that topic was last sent as a newsletter, if ever.
   async function openNewsletterModal ({ subject, body, raw, tid, sentAt }) {
-    const [groups, { isAdmin }] = await Promise.all([
+    const [groups, templates, { isAdmin }] = await Promise.all([
       socket.emit('plugins.newsletter.getGroups'),
+      socket.emit('plugins.newsletter.getTemplates'),
       getPermissions(),
     ])
 
@@ -64,7 +65,7 @@ $('document').ready(function () {
     const sentDate = sentAt ? new Date(sentAt).toLocaleString() : ''
 
     require(['benchpress', 'bootbox'], async (benchpress, bootbox) => {
-      let message = await benchpress.render('partials/newsletter-modal', { subject, body, groups, sentAt, sentDate, isAdmin })
+      let message = await benchpress.render('partials/newsletter-modal', { subject, body, groups, templates, sentAt, sentDate, isAdmin })
       message = await translate(message)
 
       bootbox.dialog({
@@ -80,13 +81,14 @@ $('document').ready(function () {
               let override = isAdmin && $('#checkbox-override')[0].checked
               let blocklist = $blacklistCheck[0].checked ? $blacklist.val().split(/[\n, ]+/).filter(e => e).map(e => e.trim()) : []
               let prefixTitle = $('#checkbox-prefix-title')[0].checked
+              let template = $template.val() || null
 
               if (!groups.length) {
                 alertType('error', '[[newsletter:error.no-groups]]')
                 return false
               }
 
-              socket.emit('plugins.newsletter.send', { subject, body, raw, groups, override, blocklist, prefixTitle, tid }).then(({ count }) => {
+              socket.emit('plugins.newsletter.send', { subject, body, raw, groups, override, blocklist, prefixTitle, tid, template }).then(({ count }) => {
                 alertType('success', `[[newsletter:alert.sent-count, ${count}]]`)
               }, err => {
                 alertType('error', err)
@@ -106,6 +108,18 @@ $('document').ready(function () {
       let $blacklist = $('#newsletter-blacklist')
       let $blacklistCheck = $('#checkbox-blacklist')
       let $blacklistForm = $('#newsletter-blacklist-form')
+      let $template = $('#newsletter-template')
+
+      // Show the preview with the selected template applied.
+      async function displayTemplate () {
+        const template = templates.find(t => String(t.id) === $template.val())
+        const previewBody = template ? template.content.split('{body}').join(body) : body
+
+        let html = await benchpress.render('emails/newsletter', { body: previewBody })
+        html = await translate(html)
+
+        $('#newsletter-preview-body').html(html)
+      }
 
       // Fade custom groups on page load or 'everyone' toggle.
       function displayCustomGroups () {
@@ -140,6 +154,7 @@ $('document').ready(function () {
 
       $everyone.on('change', displayCustomGroups)
       $blacklistCheck.on('change', displayBlacklist)
+      $template.on('change', displayTemplate)
     })
   }
 
