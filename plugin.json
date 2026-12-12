@@ -22,6 +22,8 @@
   "hooks": [
     { "hook": "static:app.load",            "method": "load" },
     { "hook": "filter:admin.header.build",  "method": "adminHeader" },
+    { "hook": "filter:topic.thread_tools",  "method": "filterTopicThreadTools" },
+    { "hook": "static:privileges.global.init", "method": "addGlobalPrivilege" },
     { "hook": "filter:user.customSettings", "method": "filterUserCustomSettings" },
     { "hook": "filter:user.getSettings",    "method": "filterUserGetSettings" },
     { "hook": "filter:user.saveSettings",   "method": "filterSaveSettings" },

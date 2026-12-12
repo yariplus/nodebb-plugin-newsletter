@@ -1,5 +1,11 @@
 {{body}}
 
+<!-- IF topicUrl -->
+<p>
+	<a href="{topicUrl}">{{tx("newsletter:view-topic")}}</a>
+</p>
+<!-- ENDIF topicUrl -->
+
 <p>
 	{{tx("email:closing")}}<br />
 	<strong>{title}</strong>
