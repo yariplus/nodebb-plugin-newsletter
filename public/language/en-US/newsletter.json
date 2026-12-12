@@ -4,12 +4,14 @@
 	"sub": "Receive Newsletters",
 	"unsub.info": "This newsletter was sent to you due to your subscription settings.",
 	"unsub.override": "This newsletter was sent to you by a forum administrator and does not follow your normal subscription settings.",
+	"view-topic": "View and reply to this newsletter on the forum",
 
 	"modal.title": "Send as Newsletter",
 	"modal.default-subject": "Newsletter Subject",
 	"modal.send": "Send Newsletter",
 	"modal.cancel": "Cancel",
 	"modal.preview": "Newsletter Preview",
+	"modal.already-sent": "This topic has already been sent as a newsletter. Last sent:",
 
 	"groups.label": "Send newsletter to these groups.",
 	"groups.everyone": "Everyone",

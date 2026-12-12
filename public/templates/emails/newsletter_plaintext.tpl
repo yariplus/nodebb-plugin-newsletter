@@ -1,5 +1,9 @@
 {{body}}
 
+<!-- IF topicUrl -->
+[[newsletter:view-topic]]: {topicUrl}
+<!-- ENDIF topicUrl -->
+
 [[email:closing]]
 {title}
 
