@@ -153,6 +153,13 @@ $('document').ready(function () {
       }
 
       $everyone.on('change', displayCustomGroups)
+      // Load the saved blocklist. It is only available to administrators.
+      if (isAdmin) {
+        socket.emit('admin.Newsletter.getBlocklist', {}, (err, blocklist) => {
+          if (!err && blocklist) $blacklist.val(blocklist)
+        })
+      }
+
       $blacklistCheck.on('change', displayBlacklist)
       $template.on('change', displayTemplate)
     })
