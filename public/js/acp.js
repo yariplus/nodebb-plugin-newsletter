@@ -1,7 +1,7 @@
 // nodebb-plugin-newsletter
 // Admin script.
 
-/* global define, $, app, socket, tinymce, bootbox */
+/* global define, $, app, socket, tinymce, bootbox, ajaxify */
 
 define('admin/plugins/newsletter', [
   'quill',
@@ -9,7 +9,9 @@ define('admin/plugins/newsletter', [
   'alerts',
   'translator',
   'uploader',
-], (quill, settings, alerts, translator, uploader) => {
+  'newsletter-send',
+  'categorySelector',
+], (quill, settings, alerts, translator, uploader, Send, categorySelector) => {
   const Newsletter = {}
 
   Newsletter.init = () => {
@@ -115,6 +117,40 @@ define('admin/plugins/newsletter', [
         })
 
         dialog.find('.bootbox-body').empty().append($frame)
+      })
+    })
+
+    // Edit a sent newsletter and send it again.
+    $('.newsletter-history').on('click', '[data-action="newsletter.resend"]', function () {
+      socket.emit('admin.Newsletter.getHistoryItem', { id: $(this).attr('data-id') }, (err, newsletter) => {
+        if (err) return alerts.error(err)
+
+        Send.open({
+          subject: newsletter.subject,
+          body: newsletter.body,
+          // Older newsletters have no saved raw content, so their html is edited instead.
+          raw: newsletter.raw || undefined,
+          tid: newsletter.tid || undefined,
+          editable: true,
+          onSent: () => ajaxify.refresh(),
+        })
+      })
+    })
+
+    // Post a sent newsletter as a new topic.
+    $('.newsletter-history').on('click', '[data-action="newsletter.post"]', function () {
+      const id = $(this).attr('data-id')
+
+      categorySelector.modal({
+        title: '[[newsletter:acp.history.select-category]]',
+        onSubmit: (category) => {
+          socket.emit('admin.Newsletter.postAsTopic', { id, cid: category.cid }, (err) => {
+            if (err) return alerts.error(err)
+
+            alerts.success('[[newsletter:acp.history.posted]]')
+            ajaxify.refresh()
+          })
+        },
       })
     })
 
