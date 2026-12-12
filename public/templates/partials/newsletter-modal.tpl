@@ -1,4 +1,4 @@
-<p>Newsletter Preview</p>
+<p>[[newsletter:modal.preview]]</p>
 <div style="border: solid #777 1px; padding: 2em;">
   {subject}
   <hr style="border-top-color: #777;">
