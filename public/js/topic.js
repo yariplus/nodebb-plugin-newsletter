@@ -69,8 +69,8 @@ $('document').ready(function () {
                 return false
               }
 
-              socket.emit('admin.Newsletter.send', { subject, body, groups, override, blocklist, prefixTitle, tid }).then(() => {
-                alertType('success', '[[newsletter:alert.sent]]')
+              socket.emit('admin.Newsletter.send', { subject, body, groups, override, blocklist, prefixTitle, tid }).then(({ count }) => {
+                alertType('success', `[[newsletter:alert.sent-count, ${count}]]`)
               }, err => {
                 alertType('error', err)
               })

@@ -35,7 +35,50 @@
         <div class="mb-4">
           <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.history")}}</h5>
 
-          <div>{{tx("newsletter:acp.show-history")}}</div>
+          {{{ if newsletters.length }}}
+          <div class="table-responsive">
+            <table class="table table-sm text-sm newsletter-history">
+              <thead>
+                <tr>
+                  <th>{{tx("newsletter:acp.history.date")}}</th>
+                  <th>{{tx("newsletter:acp.history.subject")}}</th>
+                  <th>{{tx("newsletter:acp.history.groups")}}</th>
+                  <th class="text-end">{{tx("newsletter:acp.history.recipients")}}</th>
+                  <th>{{tx("newsletter:acp.history.sender")}}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{{ each newsletters }}}
+                <tr>
+                  <td class="text-nowrap"><span class="timeago" title="{./timestampISO}"></span></td>
+                  <td>
+                    <a href="#" data-action="newsletter.view" data-id="{./id}">{./subject}</a>
+                    {{{ if ./topicUrl }}}
+                    <a href="{./topicUrl}" target="_blank" title="{{tx("newsletter:acp.history.view-topic")}}"><i class="fa fa-fw fa-link"></i></a>
+                    {{{ end }}}
+                  </td>
+                  <td>
+                    {./groups}
+                    {{{ if ./override }}}
+                    <span class="badge text-bg-warning">{{tx("newsletter:acp.history.override")}}</span>
+                    {{{ end }}}
+                  </td>
+                  <td class="text-end">{./recipientCount}</td>
+                  <td>
+                    {{{ if ./sender }}}
+                    <a href="{config.relative_path}/user/{./sender.userslug}" target="_blank">{./sender.username}</a>
+                    {{{ else }}}
+                    {{tx("global:former-user")}}
+                    {{{ end }}}
+                  </td>
+                </tr>
+                {{{ end }}}
+              </tbody>
+            </table>
+          </div>
+          {{{ else }}}
+          <p class="text-muted">{{tx("newsletter:acp.history.empty")}}</p>
+          {{{ end }}}
         </div>
         <div class="mb-4">
           <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.send-newsletter")}}</h5>
