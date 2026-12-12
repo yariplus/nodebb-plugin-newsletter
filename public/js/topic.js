@@ -28,11 +28,28 @@ $('document').ready(function () {
     return body.replace(new RegExp(`((?:href|src)=")(${prefix}/)(?!/)`, 'gi'), `$1${origin}$2`)
   }
 
+  // Whether the current user can send newsletters. Checked once per page load.
+  let permissions
+  function getPermissions () {
+    if (!app.user.uid) return Promise.resolve({ canSend: false, isAdmin: false })
+
+    permissions = permissions || socket.emit('plugins.newsletter.canSend').catch(() => {
+      permissions = null
+      return { canSend: false, isAdmin: false }
+    })
+
+    return permissions
+  }
+
   // Open the send dialog for the given newsletter.
+  // raw: The unparsed content, used when the sender is not an administrator.
   // tid: The topic the newsletter was taken from, if any.
   // sentAt: When that topic was last sent as a newsletter, if ever.
-  async function openNewsletterModal ({ subject, body, tid, sentAt }) {
-    const groups = await socket.emit('admin.Newsletter.getGroups')
+  async function openNewsletterModal ({ subject, body, raw, tid, sentAt }) {
+    const [groups, { isAdmin }] = await Promise.all([
+      socket.emit('plugins.newsletter.getGroups'),
+      getPermissions(),
+    ])
 
     let [title, defaultSubject, sendLabel, cancelLabel] = await Promise.all([
       translate('[[newsletter:modal.title]]'),
@@ -47,7 +64,7 @@ $('document').ready(function () {
     const sentDate = sentAt ? new Date(sentAt).toLocaleString() : ''
 
     require(['benchpress', 'bootbox'], async (benchpress, bootbox) => {
-      let message = await benchpress.render('partials/newsletter-modal', { subject, body, groups, sentAt, sentDate })
+      let message = await benchpress.render('partials/newsletter-modal', { subject, body, groups, sentAt, sentDate, isAdmin })
       message = await translate(message)
 
       bootbox.dialog({
@@ -60,7 +77,7 @@ $('document').ready(function () {
             className: 'btn-success',
             callback: () => {
               let groups = getSelectedGroups()
-              let override = $('#checkbox-override')[0].checked
+              let override = isAdmin && $('#checkbox-override')[0].checked
               let blocklist = $blacklistCheck[0].checked ? $blacklist.val().split(/[\n, ]+/).filter(e => e).map(e => e.trim()) : []
               let prefixTitle = $('#checkbox-prefix-title')[0].checked
 
@@ -69,7 +86,7 @@ $('document').ready(function () {
                 return false
               }
 
-              socket.emit('admin.Newsletter.send', { subject, body, groups, override, blocklist, prefixTitle, tid }).then(({ count }) => {
+              socket.emit('plugins.newsletter.send', { subject, body, raw, groups, override, blocklist, prefixTitle, tid }).then(({ count }) => {
                 alertType('success', `[[newsletter:alert.sent-count, ${count}]]`)
               }, err => {
                 alertType('error', err)
@@ -140,18 +157,21 @@ $('document').ready(function () {
       e.preventDefault()
 
       const subject = $composer.find('.title').val()
-      const body = await socket.emit('plugins.composer.renderPreview', $composer.find('textarea').val())
+      const raw = $composer.find('textarea').val()
+      const body = await socket.emit('plugins.composer.renderPreview', raw)
 
-      openNewsletterModal({ subject, body })
+      openNewsletterModal({ subject, body, raw })
     })
 
     $container.append(item)
   }
 
-  $(window).on('action:composer.loaded', function (ev, data) {
+  $(window).on('action:composer.loaded', async function (ev, data) {
     // Return early if it is a reply and not a new topic
     if (data.hasOwnProperty('composerData') && !data.composerData.isMain) return
-    if (!app.user.isAdmin) return
+
+    const { canSend } = await getPermissions()
+    if (!canSend) return
 
     addComposerDropdownItem(data.post_uuid)
   })
@@ -165,7 +185,7 @@ $('document').ready(function () {
     if (!tid) return
 
     try {
-      const { title, content, newsletterSent } = await socket.emit('admin.Newsletter.getTopic', { tid })
+      const { title, content, newsletterSent } = await socket.emit('plugins.newsletter.getTopic', { tid })
       openNewsletterModal({ subject: title, body: content, tid, sentAt: newsletterSent })
     } catch (err) {
       alertType('error', err)
