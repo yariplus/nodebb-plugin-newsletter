@@ -57,6 +57,7 @@
                   <th>{{tx("newsletter:acp.history.groups")}}</th>
                   <th class="text-end">{{tx("newsletter:acp.history.recipients")}}</th>
                   <th>{{tx("newsletter:acp.history.sender")}}</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -83,11 +84,18 @@
                     {{tx("global:former-user")}}
                     {{{ end }}}
                   </td>
+                  <td class="text-end text-nowrap">
+                    <button type="button" class="btn btn-sm btn-light" data-action="newsletter.resend" data-id="{./id}" title="{{tx("newsletter:acp.history.resend")}}"><i class="fa fa-fw fa-paper-plane"></i></button>
+                    {{{ if ./canPost }}}
+                    <button type="button" class="btn btn-sm btn-light" data-action="newsletter.post" data-id="{./id}" title="{{tx("newsletter:acp.history.post")}}"><i class="fa fa-fw fa-pencil"></i></button>
+                    {{{ end }}}
+                  </td>
                 </tr>
                 {{{ end }}}
               </tbody>
             </table>
           </div>
+          <!-- IMPORT admin/partials/paginator.tpl -->
           {{{ else }}}
           <p class="text-muted">{{tx("newsletter:acp.history.empty")}}</p>
           {{{ end }}}
