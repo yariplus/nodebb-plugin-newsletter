@@ -7,7 +7,7 @@
   {{{ if editable }}}
   <div class="mb-3">
     <label class="form-label fw-semibold" for="newsletter-subject">[[newsletter:modal.subject]]</label>
-    <input type="text" class="form-control" id="newsletter-subject" value="{subject}">
+    <input type="text" class="form-control" id="newsletter-subject">
   </div>
   <div class="mb-3">
     <label class="form-label fw-semibold" for="newsletter-content">
@@ -31,7 +31,7 @@
   <!-- IMPORT partials/newsletter-options.tpl -->
   <label class="form-label fw-semibold">[[newsletter:modal.preview]]</label>
   <div class="border rounded p-3 newsletter-preview">
-    <div class="fw-semibold" id="newsletter-preview-subject">{subject}</div>
+    <div class="fw-semibold" id="newsletter-preview-subject"></div>
     <hr>
     <div id="newsletter-preview-body"></div>
   </div>

@@ -15,6 +15,11 @@ define('newsletter-send', [
     return translator.translate(text)
   }
 
+  // Stands in for the newsletter body while the email template is translated.
+  // The body and subject can hold text from any forum user, such as a topic title,
+  // so they are added after translating. Otherwise [[...]] in them would become markup.
+  const BODY_PLACEHOLDER = '<!-- newsletter-body -->'
+
   function escapeRegExp (str) {
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   }
@@ -71,7 +76,7 @@ define('newsletter-send', [
     const sentDate = sentAt ? new Date(sentAt).toLocaleString() : ''
     const topicUrl = tid ? `${window.location.origin}${config.relative_path}/topic/${tid}` : ''
 
-    let message = await benchpress.render('partials/newsletter-modal', { subject, groups, templates, sentAt, sentDate, isAdmin, editable, isHtml })
+    let message = await benchpress.render('partials/newsletter-modal', { groups, templates, sentAt, sentDate, isAdmin, editable, isHtml })
     message = await translate(message)
 
     const dialog = bootbox.dialog({
@@ -144,10 +149,10 @@ define('newsletter-send', [
       const template = templates.find(t => String(t.id) === $template.val())
       const previewBody = template ? template.content.split('{body}').join(body) : body
 
-      let html = await benchpress.render('emails/newsletter', { body: previewBody, topicUrl, title: config.siteTitle })
+      let html = await benchpress.render('emails/newsletter', { body: BODY_PLACEHOLDER, topicUrl, title: config.siteTitle })
       html = await translate(html)
 
-      dialog.find('#newsletter-preview-body').html(html)
+      dialog.find('#newsletter-preview-body').html(html.split(BODY_PLACEHOLDER).join(previewBody))
     }
 
     // Re-render the body after the content is edited.
@@ -191,6 +196,10 @@ define('newsletter-send', [
 
       return dialog.find('.nl-group:checked').map((i, el) => $(el).attr('data-group')).get()
     }
+
+    // Set as text, not through the template, so the subject shows exactly as written.
+    $subject.val(subject)
+    dialog.find('#newsletter-preview-subject').text(subject)
 
     if (editable) {
       // Set with .val() so {username} and friends stay as typed.
