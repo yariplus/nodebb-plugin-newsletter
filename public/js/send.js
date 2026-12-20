@@ -193,7 +193,7 @@ define('newsletter-send', [
     }
 
     if (editable) {
-      // Set as values, so placeholders like {username} are kept as typed.
+      // Set with .val() so {username} and friends stay as typed.
       $content.val(isHtml ? body : raw)
       $content.on('input', onContentInput)
       $subject.on('input', () => dialog.find('#newsletter-preview-subject').text($subject.val()))

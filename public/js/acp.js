@@ -40,7 +40,7 @@ define('admin/plugins/newsletter', [
       socket.emit('admin.Newsletter.getHistoryItem', { id: $(this).attr('data-id') }, (err, newsletter) => {
         if (err) return alerts.error(err)
 
-        // The body is shown in a sandboxed frame, so any scripts in it can't run in the ACP.
+        // Sandboxed, so scripts in the body can't run in the ACP.
         const $frame = $('<iframe sandbox class="w-100 border-0 newsletter-history-body" style="min-height: 60vh;"></iframe>')
         $frame.attr('srcdoc', newsletter.body)
 
