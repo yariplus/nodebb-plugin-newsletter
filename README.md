@@ -13,22 +13,30 @@
 
 <br>
 
-<p>
-The newsletter plugin allows <a href="https://nodebb.org/">NodeBB</a> forum administrators to send e-mail newsletters to all users or groups of users.
-</p>
+The newsletter plugin lets [NodeBB](https://nodebb.org/) forum administrators, and anyone given the **Send newsletters** privilege, email newsletters to all users or to chosen groups.
 
-<p>
-The plugin uses the new topic composer to design newsletters. A "Send as Newsletter" option will be added to the Submit menu of new topics.
-</p>
+## Sending a newsletter
 
-<p>
-Newsletters can be sent to multiple user groups. Options are also given for subscription overrides and blacklists.
-</p>
+- **From the composer:** when writing a new topic, choose *Send as Newsletter* from the submit menu (or the newspaper button on mobile). The unsaved title and content are used.
+- **From a topic:** choose *Send as Newsletter* in the topic tools to send its first post. Emails link back to the topic, and the dialog warns if the topic was already sent.
+- **From the ACP:** *Plugins > Newsletter > Compose Newsletter* writes one in Markdown.
 
-<p>
-Users can unsubscribe from newsletters via the user settings menu. New users will automatically receive newsletters.
-</p>
+The send dialog shows a preview, and lets you choose the groups, a template, whether to prefix the subject with the forum title, and extra addresses to skip. Administrators can also override users' subscription settings.
 
-<p>
-</p>
+`{username}` in a newsletter or template is replaced with each recipient's username.
 
+## Administration
+
+*Plugins > Newsletter* in the ACP has:
+
+- **Global email blocklist:** addresses that never receive newsletters.
+- **Templates:** HTML that wraps newsletters, with `{body}` where the newsletter goes.
+- **History:** every sent newsletter, with its recipients and sender. You can view, edit and re-send, or post one as a topic.
+
+Grant the **Send newsletters** global privilege in *Manage > Privileges* to let non-administrators send. They can only send Markdown, which is rendered on the server, and can't override subscriptions.
+
+## Subscriptions
+
+Users are subscribed until they opt out with the *Receive Newsletters* switch in their settings, or with the unsubscribe link in each newsletter. Newsletters include `List-Unsubscribe` headers, so mail clients' one-click unsubscribe works too.
+
+Banned users and users without a confirmed email (unless *Include unverified emails* is on) never receive newsletters.

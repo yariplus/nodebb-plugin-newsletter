@@ -1,9 +1,6 @@
 #newsletter {
-  #newsletter-blacklist-form {
-    display: none;
-  }
-
-  label {
-    display: block;
+  .newsletter-preview {
+    max-height: 60vh;
+    overflow: auto;
   }
 }
