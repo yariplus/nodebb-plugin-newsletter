@@ -38,6 +38,7 @@
 	"error.template-not-found": "Template not found.",
 	"error.template-name": "Please enter a template name.",
 	"error.template-body": "The template must include {body}, where the newsletter will be inserted.",
+	"error.already-sending": "You are already sending a newsletter. Please wait for it to finish.",
 
 	"acp.title": "Newsletter",
 	"acp.global-settings": "Global Settings",
