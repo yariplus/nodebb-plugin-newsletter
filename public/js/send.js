@@ -1,5 +1,5 @@
 // nodebb-plugin-newsletter
-// Send dialog, shared by the forum (composer and topic tools) and the ACP (history re-send).
+// Send dialog, shared by the forum (composer and topic tools) and the ACP (compose and history re-send).
 
 /* global define, $, socket, config, app */
 
@@ -7,7 +7,7 @@ define('newsletter-send', [
   'benchpress',
   'bootbox',
   'translator',
-  'alerts',
+  'alerts'
 ], (benchpress, bootbox, translator, alerts) => {
   const Send = {}
 
@@ -46,21 +46,22 @@ define('newsletter-send', [
   // raw: The unparsed content, used when the sender is not an administrator.
   // tid: The topic the newsletter was taken from, if any.
   // sentAt: When that topic was last sent as a newsletter, if ever.
+  // template: The template to select, if any.
   // editable: Show subject and content fields. The content is edited as raw markdown when
   //   raw is given, otherwise as html (administrators only).
   // onSent: Called with the send result after a successful send.
-  Send.open = async ({ subject, body, raw, tid, sentAt, editable, onSent }) => {
+  Send.open = async ({ subject, body, raw, tid, sentAt, template, editable, onSent }) => {
     const [groups, templates, { isAdmin }] = await Promise.all([
       socket.emit('plugins.newsletter.getGroups'),
       socket.emit('plugins.newsletter.getTemplates'),
-      Send.getPermissions(),
+      Send.getPermissions()
     ])
 
     const [title, defaultSubject, sendLabel, cancelLabel] = await Promise.all([
       translate('[[newsletter:modal.title]]'),
       translate('[[newsletter:modal.default-subject]]'),
       translate('[[newsletter:modal.send]]'),
-      translate('[[newsletter:modal.cancel]]'),
+      translate('[[newsletter:modal.cancel]]')
     ])
 
     subject = subject || defaultSubject
@@ -68,8 +69,9 @@ define('newsletter-send', [
 
     const isHtml = editable && typeof raw !== 'string'
     const sentDate = sentAt ? new Date(sentAt).toLocaleString() : ''
+    const topicUrl = tid ? `${window.location.origin}${config.relative_path}/topic/${tid}` : ''
 
-    let message = await benchpress.render('partials/newsletter-modal', { subject, body, groups, templates, sentAt, sentDate, isAdmin, editable, isHtml })
+    let message = await benchpress.render('partials/newsletter-modal', { subject, groups, templates, sentAt, sentDate, isAdmin, editable, isHtml })
     message = await translate(message)
 
     const dialog = bootbox.dialog({
@@ -77,15 +79,20 @@ define('newsletter-send', [
       message,
       size: 'large',
       buttons: {
+        cancel: {
+          label: cancelLabel,
+          className: 'btn-link',
+          callback: () => {}
+        },
         send: {
           label: sendLabel,
-          className: 'btn-success',
+          className: 'btn-primary',
           callback: () => {
-            let groups = getSelectedGroups()
-            let override = isAdmin && $('#checkbox-override')[0].checked
-            let blocklist = $blacklistCheck[0].checked ? $blacklist.val().split(/[\n, ]+/).filter(e => e).map(e => e.trim()) : []
-            let prefixTitle = $('#checkbox-prefix-title')[0].checked
-            let template = $template.val() || null
+            const groups = getSelectedGroups()
+            const override = isAdmin && $override.is(':checked')
+            const blocklist = $blocklistCheck.is(':checked') ? $blocklist.val().split(/[\n, ]+/).map(e => e.trim()).filter(Boolean) : []
+            const prefixTitle = $prefixTitle.is(':checked')
+            const template = $template.val() || null
 
             if (!groups.length) {
               alerts.error('[[newsletter:error.no-groups]]')
@@ -94,28 +101,38 @@ define('newsletter-send', [
 
             if (editable) subject = $subject.val() || defaultSubject
 
+            const $send = dialog.find('.modal-footer .btn-primary').prop('disabled', true)
+
             // Wait for the preview of the latest edit to be rendered.
             rendering.then(() => socket.emit('plugins.newsletter.send', { subject, body, raw, groups, override, blocklist, prefixTitle, tid, template })).then((result) => {
-              alerts.success(`[[newsletter:alert.sent-count, ${result.count}]]`)
+              dialog.modal('hide')
+
+              if (result.failed) {
+                alerts.alert({ type: 'warning', title: '[[global:alert.warning]]', message: `[[newsletter:alert.sent-failed, ${result.count}, ${result.failed}]]` })
+              } else {
+                alerts.success(`[[newsletter:alert.sent-count, ${result.count}]]`)
+              }
+
               if (typeof onSent === 'function') onSent(result)
             }, err => {
+              $send.prop('disabled', false)
               alerts.error(err)
             })
+
+            // Keep the dialog open until the newsletter is sent.
+            return false
           }
-        },
-        cancel: {
-          label: cancelLabel,
-          className: 'btn-default',
-          callback: () => {}
         }
       }
     })
 
-    const $everyone = dialog.find('#checkbox-everyone')
+    const $everyone = dialog.find('#newsletter-group-everyone')
     const $custom = dialog.find('#custom-groups')
-    const $blacklist = dialog.find('#newsletter-blacklist')
-    const $blacklistCheck = dialog.find('#checkbox-blacklist')
-    const $blacklistForm = dialog.find('#newsletter-blacklist-form')
+    const $override = dialog.find('#newsletter-override')
+    const $prefixTitle = dialog.find('#newsletter-prefix-title')
+    const $blocklist = dialog.find('#newsletter-blocklist')
+    const $blocklistCheck = dialog.find('#newsletter-use-blocklist')
+    const $blocklistForm = dialog.find('#newsletter-blocklist-form')
     const $template = dialog.find('#newsletter-template')
     const $subject = dialog.find('#newsletter-subject')
     const $content = dialog.find('#newsletter-content')
@@ -127,7 +144,7 @@ define('newsletter-send', [
       const template = templates.find(t => String(t.id) === $template.val())
       const previewBody = template ? template.content.split('{body}').join(body) : body
 
-      let html = await benchpress.render('emails/newsletter', { body: previewBody })
+      let html = await benchpress.render('emails/newsletter', { body: previewBody, topicUrl, title: config.siteTitle })
       html = await translate(html)
 
       dialog.find('#newsletter-preview-body').html(html)
@@ -158,42 +175,21 @@ define('newsletter-send', [
       })
     }
 
-    // Fade custom groups on page load or 'everyone' toggle.
+    // Hide the other groups when 'everyone' is selected.
     function displayCustomGroups () {
-      if ($everyone[0].checked) {
-        $custom.fadeOut()
-      } else {
-        $custom.fadeIn()
-      }
+      $custom.toggleClass('hidden', $everyone.is(':checked'))
     }
 
-    // Fade blacklist on option toggle.
-    function displayBlacklist () {
-      if ($blacklistCheck[0].checked) {
-        $blacklistForm.fadeIn()
-      } else {
-        $blacklistForm.fadeOut()
-      }
+    // Show the blocklist when it's turned on.
+    function displayBlocklist () {
+      $blocklistForm.toggleClass('hidden', !$blocklistCheck.is(':checked'))
     }
 
     // Get the names of all selected groups.
     function getSelectedGroups () {
-      let groups = []
+      if ($everyone.is(':checked')) return ['everyone']
 
-      dialog.find('.nl-group').each((i, el) => {
-        if (el.checked) {
-          groups.push(el.id.split('checkbox-')[1])
-        }
-      })
-
-      return groups
-    }
-
-    // Load the saved blocklist. It is only available to administrators.
-    if (isAdmin) {
-      socket.emit('admin.Newsletter.getBlocklist', {}, (err, blocklist) => {
-        if (!err && blocklist) $blacklist.val(blocklist)
-      })
+      return dialog.find('.nl-group:checked').map((i, el) => $(el).attr('data-group')).get()
     }
 
     if (editable) {
@@ -203,9 +199,13 @@ define('newsletter-send', [
       $subject.on('input', () => dialog.find('#newsletter-preview-subject').text($subject.val()))
     }
 
+    if (template && templates.some(t => String(t.id) === String(template))) $template.val(String(template))
+
     $everyone.on('change', displayCustomGroups)
-    $blacklistCheck.on('change', displayBlacklist)
+    $blocklistCheck.on('change', displayBlocklist)
     $template.on('change', displayPreview)
+
+    displayPreview()
 
     return dialog
   }

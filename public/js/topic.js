@@ -1,55 +1,77 @@
 // nodebb-plugin-newsletter
 // Client script.
 
-/* global $, socket, ajaxify */
+/* global $, socket, ajaxify, app */
 
-$('document').ready(function () {
+$(document).ready(function () {
   function getSend () {
     return new Promise(resolve => require(['newsletter-send'], resolve))
-  }
-
-  async function translate (text) {
-    const translator = await import('translator')
-    return translator.translate(text)
   }
 
   function alertError (err) {
     require(['alerts'], alerts => alerts.error(err))
   }
 
-  // Send from the composer, using the unsaved title and content.
-  async function addComposerDropdownItem (postUuid) {
-    const $composer = $('.composer[data-uuid="' + postUuid + '"]')
-    const $container = $composer.find('.action-bar .dropdown-menu')
-
-    if (!$container.length || $container.find('.newsletter-composer-send').length) return
-
-    let translated = await translate('[[newsletter:send.as.newsletter]]')
-    let item = $('<li><a class="dropdown-item newsletter-composer-send" href="#"><i class="fa fa-fw fa-newspaper-o"></i> ' + translated + '</a></li>')
-
-    item.on('click', async (e) => {
-      e.preventDefault()
-
-      const subject = $composer.find('.title').val()
-      const raw = $composer.find('textarea').val()
-      const body = await socket.emit('plugins.composer.renderPreview', raw)
-
-      const Send = await getSend()
-      Send.open({ subject, body, raw })
-    })
-
-    $container.append(item)
-  }
-
-  $(window).on('action:composer.loaded', async function (ev, data) {
-    // Return early if it is a reply and not a new topic
-    if (data.hasOwnProperty('composerData') && !data.composerData.isMain) return
+  async function canSend () {
+    if (!app.user.uid) return false
 
     const Send = await getSend()
     const { canSend } = await Send.getPermissions()
-    if (!canSend) return
 
-    addComposerDropdownItem(data.post_uuid)
+    return canSend
+  }
+
+  // Add "Send as Newsletter" to the composer's submit menu, for new topics only.
+  require(['hooks'], (hooks) => {
+    hooks.on('filter:composer.create', async (hookData) => {
+      const { postData, createData } = hookData
+      const isTopic = postData && (postData.isMain || (postData.action === 'topics.post'))
+
+      if (isTopic && Array.isArray(createData.submitOptions) && await canSend()) {
+        createData.submitOptions.push({
+          action: 'newsletter',
+          text: '[[newsletter:send.as.newsletter]]',
+          icon: 'fa fa-fw fa-newspaper-o'
+        })
+      }
+
+      return hookData
+    })
+  })
+
+  // The submit menu isn't shown on small screens, so add a button to the mobile composer header.
+  $(window).on('action:composer.loaded', function (ev, data) {
+    const $composer = $(data.postContainer || `.composer[data-uuid="${data.post_uuid}"]`)
+    if (!$composer.find('[data-action="newsletter"]').length) return
+
+    const $mobileButtons = $composer.find('.mobile-navbar .composer-submit').parent()
+    if (!$mobileButtons.length || $mobileButtons.find('.newsletter-composer-send').length) return
+
+    require(['translator'], async (translator) => {
+      const title = await translator.translate('[[newsletter:send.as.newsletter]]')
+      const $button = $('<button type="button" class="btn btn-sm btn-primary fs-5 newsletter-composer-send" data-action="newsletter" tabindex="-1"><i class="fa fa-fw fa-newspaper-o"></i></button>')
+
+      $button.attr('title', title).attr('aria-label', title)
+      $mobileButtons.prepend($button)
+    })
+  })
+
+  // Send from the composer, using the unsaved title and content.
+  $(document).on('click', '.composer [data-action="newsletter"]', async function (e) {
+    e.preventDefault()
+
+    const $composer = $(this).closest('.composer')
+    const subject = $composer.find('input.title').val()
+    const raw = $composer.find('textarea.write').val()
+
+    try {
+      const body = await socket.emit('plugins.composer.renderPreview', raw)
+      const Send = await getSend()
+
+      Send.open({ subject, body, raw })
+    } catch (err) {
+      alertError(err)
+    }
   })
 
   // Send from an existing topic, using its title and first post.

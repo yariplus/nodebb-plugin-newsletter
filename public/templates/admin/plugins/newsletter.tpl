@@ -1,17 +1,15 @@
-<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
-
 <div class="acp-page-container">
   <!-- IMPORT admin/partials/settings/header.tpl -->
 
   <div class="row m-0">
     <div id="spy-container" class="col-12 col-md-8 px-0 mb-4" tabindex="0">
-      <form role="form" class="newletter-settings">
+      <form role="form" class="newsletter-settings">
         <div class="mb-4">
           <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.global-settings")}}</h5>
 
           <div class="mb-3">
             <label class="form-label" for="email-global-blocklist">{{tx("newsletter:acp.global-blocklist")}}</label>
-            <textarea class="form-control blocklist" id="email-global-blocklist" name="email-global-blocklist" placeholder="user@example.com, user2@example.com"></textarea>
+            <textarea class="form-control blocklist" id="email-global-blocklist" name="email-global-blocklist" placeholder="user@example.com, user2@example.com">{blocklist}</textarea>
             <p class="form-text">
               {{tx("newsletter:acp.global-blocklist-help")}}
             </p>
@@ -76,7 +74,12 @@
                     <span class="badge text-bg-warning">{{tx("newsletter:acp.history.override")}}</span>
                     {{{ end }}}
                   </td>
-                  <td class="text-end">{./recipientCount}</td>
+                  <td class="text-end">
+                    {./recipientCount}
+                    {{{ if ./failedCount }}}
+                    <span class="badge text-bg-danger" title="{{tx("newsletter:acp.history.failed")}}">{./failedCount}</span>
+                    {{{ end }}}
+                  </td>
                   <td>
                     {{{ if ./sender }}}
                     <a href="{config.relative_path}/user/{./sender.userslug}" target="_blank">{./sender.username}</a>
@@ -103,21 +106,8 @@
         <div class="mb-4">
           <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.send-newsletter")}}</h5>
 
-          <div id="newsletter-editor" class="quill"></div>
-
-          <div class="mb-3 form-check form-switch">
-						<input type="checkbox" class="form-check-input" name="use-blocklist" id="use-blocklist">
-						<label class="form-check-label" for="use-blocklist">
-							{{tx("newsletter:acp.use-blocklist")}}
-						</label>
-					</div>
-          <div class="mb-3" id="email-blocklist-div">
-            <label class="form-label" for="email-blocklist">{{tx("newsletter:acp.blocklist")}}</label>
-            <textarea class="form-control blocklist" id="email-blocklist" name="email-blocklist" placeholder="user@example.com, user2@example.com"></textarea>
-            <p class="form-text">
-              {{tx("newsletter:acp.blocklist-help")}}
-            </p>
-          </div>
+          <p class="form-text">{{tx("newsletter:acp.compose-help")}}</p>
+          <button class="btn btn-primary" type="button" data-action="newsletter.compose"><i class="fa fa-fw fa-pencil"></i> {{tx("newsletter:acp.compose")}}</button>
         </div>
       </form>
     </div>

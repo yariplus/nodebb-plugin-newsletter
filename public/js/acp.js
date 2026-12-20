@@ -1,99 +1,35 @@
 // nodebb-plugin-newsletter
 // Admin script.
 
-/* global define, $, app, socket, tinymce, bootbox, ajaxify */
+/* global define, $, socket, bootbox, ajaxify */
 
 define('admin/plugins/newsletter', [
-  'quill',
-  'settings',
   'alerts',
   'translator',
-  'uploader',
   'newsletter-send',
-  'categorySelector',
-], (quill, settings, alerts, translator, uploader, Send, categorySelector) => {
+  'categorySelector'
+], (alerts, translator, Send, categorySelector) => {
   const Newsletter = {}
 
   Newsletter.init = () => {
-    let $everyone = $('#checkbox-everyone')
-    let $custom = $('#custom-groups')
-    let $blocklistGlobalText = $('#email-global-blocklist')
-    let $blocklistCheck = $('#use-blocklist')
-    let $blocklistText = $('#email-blocklist')
-    let $blocklistDiv = $('#email-blocklist-div')
+    // Save the global settings.
+    $('#save').on('click', (e) => {
+      e.preventDefault()
 
-    // Fade custom groups on page load or 'everyone' toggle.
-    function displayCustomGroups () {
-      if ($everyone[0].checked) {
-        $custom.fadeOut()
-      } else {
-        $custom.fadeIn()
-      }
-    }
+      socket.emit('admin.Newsletter.saveBlocklist', { blocklist: $('#email-global-blocklist').val() }, (err, blocklist) => {
+        if (err) return alerts.error(err)
 
-    // Fade blocklist on option toggle.
-    function displayBlocklist () {
-      if ($blocklistCheck[0].checked) {
-        $blocklistDiv.fadeIn()
-      } else {
-        $blocklistDiv.fadeOut()
-      }
-    }
-
-    // Get the names of all selected groups.
-    function getSelectedGroups () {
-      let groups = []
-
-      $('.nl-group').each((i, el) => {
-        if (el.checked) {
-          groups.push(el.id.split('checkbox-')[1])
-        }
+        $('#email-global-blocklist').val(blocklist)
+        alerts.success('[[newsletter:acp.settings-saved]]')
       })
+    })
 
-      return groups
-    }
-
-    // Display options on page load.
-    function displayOptions () {
-      if ($blocklistCheck[0].checked) $blocklistDiv.show()
-      //if ($everyone[0].checked) $custom.hide()
-    }
-
-    // Fade in page on load.
-    function setupPage () {
-      displayOptions()
-      //$newsletter.fadeIn()
-    }
-
-    $('#newsletter-send').click(async () => {
-      const confirmText = await translator.translate('[[newsletter:alert.confirm-send]]')
-
-      bootbox.confirm(confirmText, okay => {
-        if (!okay) return
-
-        let subject = $('#newsletter-subject').val()
-        let body = tinymce.activeEditor.getContent()
-        let groups = getSelectedGroups()
-        let override = $('#checkbox-override')[0].checked
-        let blocklist = $blocklistCheck[0].checked ? $blocklistText.val().split(/[\n, ]+/).filter(e => e).map(e => e.trim()) : []
-        let prefixTitle = $('#checkbox-prefix-title')[0].checked
-
-        if (!groups.length) return alerts.error('[[newsletter:error.no-groups]]')
-
-        socket.emit('admin.Newsletter.send', {
-          subject,
-          body,
-          groups,
-          override,
-          blocklist,
-          prefixTitle,
-        }, err => {
-          if (err) {
-            alerts.error(err)
-          } else {
-            alerts.success('[[newsletter:alert.sent]]')
-          }
-        })
+    // Write and send a new newsletter.
+    $('[data-action="newsletter.compose"]').on('click', () => {
+      Send.open({
+        raw: '',
+        editable: true,
+        onSent: () => ajaxify.refresh()
       })
     })
 
@@ -113,7 +49,7 @@ define('admin/plugins/newsletter', [
           message: '<div></div>',
           size: 'large',
           onEscape: true,
-          backdrop: true,
+          backdrop: true
         })
 
         dialog.find('.bootbox-body').empty().append($frame)
@@ -127,12 +63,15 @@ define('admin/plugins/newsletter', [
 
         Send.open({
           subject: newsletter.subject,
-          body: newsletter.body,
+          // Use the content from before the template was applied, so it isn't applied twice.
+          // Older newsletters only saved the final html.
+          body: newsletter.content || newsletter.body,
           // Older newsletters have no saved raw content, so their html is edited instead.
           raw: newsletter.raw || undefined,
           tid: newsletter.tid || undefined,
+          template: newsletter.content ? newsletter.template : undefined,
           editable: true,
-          onSent: () => ajaxify.refresh(),
+          onSent: () => ajaxify.refresh()
         })
       })
     })
@@ -150,14 +89,14 @@ define('admin/plugins/newsletter', [
             alerts.success('[[newsletter:acp.history.posted]]')
             ajaxify.refresh()
           })
-        },
+        }
       })
     })
 
     $('.newsletter-history .timeago').timeago()
 
     // Templates
-    let templates = {}
+    const templates = {}
     const $templates = $('#templates')
     const $templateName = $('#template-name')
     const $templateContent = $('#template-content')
@@ -184,7 +123,7 @@ define('admin/plugins/newsletter', [
       const data = {
         id: $templates.val(),
         name: $templateName.val(),
-        content: $templateContent.val(),
+        content: $templateContent.val()
       }
 
       socket.emit('admin.Newsletter.saveTemplate', data, (err, template) => {
@@ -220,19 +159,6 @@ define('admin/plugins/newsletter', [
         })
       })
     })
-
-    // Load saved blocklist.
-    socket.emit('admin.Newsletter.getBlocklist', {}, (err, blocklist) => {
-      if (!err && blocklist) $blocklistText.val(blocklist)
-    })
-
-    let newletterEditor = new quill('#newsletter-editor', {
-      theme: 'snow'
-    })
-
-    $everyone.on('change', displayCustomGroups)
-    $blocklistCheck.on('change', displayBlocklist)
-    setupPage()
   }
 
   return Newsletter

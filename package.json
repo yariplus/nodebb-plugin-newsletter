@@ -15,8 +15,7 @@
   ],
   "scripts": {
     "test": "standard --verbose",
-    "test:run": "nyc mocha",
-    "test:report": "nyc report --reporter=lcov"
+    "lint:fix": "standard --fix"
   },
   "author": {
     "name": "Timothy Fike",
@@ -31,27 +30,18 @@
     "compatibility": "^4.0.0"
   },
   "standard": {
-    "ignore": [
-      "/public/tinymce/"
-    ]
-  },
-  "nyc": {
-    "exclude": [
-      "nodebb",
-      "test"
+    "globals": [
+      "define",
+      "$",
+      "socket",
+      "config",
+      "app",
+      "ajaxify",
+      "bootbox",
+      "nodebb"
     ]
   },
   "devDependencies": {
-    "atomus": "^2",
-    "chai": "^3.5.0",
-    "chai-things": "^0.2.0",
-    "mocha": "*",
-    "mocha-lcov-reporter": "^1.2.0",
-    "mock-require": "^1.3.0",
-    "nyc": "*",
-    "rewire": "^2.5.1",
-    "sinon": "^1.17.4",
-    "standard": "*",
-    "watch": "^0.18.0"
+    "standard": "^17.1.2"
   }
 }

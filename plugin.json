@@ -11,9 +11,8 @@
   ],
   "modules": {
     "../admin/plugins/newsletter.js": "./public/js/acp.js",
-    "quill.js": "./public/js/quill.min.js",
     "newsletter-send.js": "./public/js/send.js"
-	},
+  },
   "scss": [
     "public/scss/style.scss"
   ],
