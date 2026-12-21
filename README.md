@@ -15,6 +15,8 @@
 
 The newsletter plugin lets [NodeBB](https://nodebb.org/) forum administrators, and anyone given the **Send newsletters** privilege, email newsletters to all users or to chosen groups.
 
+It needs NodeBB 4.14 or later.
+
 ## Sending a newsletter
 
 - **From the composer:** when writing a new topic, choose *Send as Newsletter* from the submit menu (or the newspaper button on mobile). The unsaved title and content are used.
