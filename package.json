@@ -27,7 +27,7 @@
   },
   "homepage": "https://github.com/yariplus/nodebb-plugin-newsletter",
   "nbbpm": {
-    "compatibility": "^4.0.0"
+    "compatibility": "^4.14.0"
   },
   "standard": {
     "globals": [
