@@ -235,9 +235,10 @@ define('admin/plugins/newsletter', [
 
         templates[template.id] = template
 
+        saving.id = String(template.id)
+
         // Leave the form alone if it shows another template by now, and keep what was typed since.
         if (shown === saving) {
-          saving.id = String(template.id)
           $templates.val(saving.id)
           if ($templateName.val() === name) $templateName.val(template.name)
         }
