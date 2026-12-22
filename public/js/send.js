@@ -214,7 +214,8 @@ define('newsletter-send', [
       const template = templates.find(t => String(t.id) === $template.val())
       const previewBody = template ? template.content.split('{body}').join(body) : body
 
-      preview.innerHTML = '<style>.img-fluid, .img-thumbnail { max-width: 100%; height: auto; }</style>' + html.split(BODY_PLACEHOLDER).join(previewBody)
+      // Emails have a white background, whatever the forum's colors are.
+      preview.innerHTML = '<style>:host { background: #fff; color: #000; color-scheme: light; overflow-x: auto; } .img-fluid, .img-thumbnail, .card-img-top { max-width: 100%; height: auto; }</style>' + html.split(BODY_PLACEHOLDER).join(previewBody)
     }
 
     // Render the content field into the newsletter body, unless that's already done.

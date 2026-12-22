@@ -25,7 +25,7 @@ It needs NodeBB 4.14 or later.
 
 The send dialog shows a preview, and lets you choose the groups, a template, whether to prefix the subject with the forum title, and extra addresses to skip. Administrators can also override users' subscription settings.
 
-`{username}` in a newsletter or template is replaced with each recipient's username. It doesn't work in Markdown links.
+`{username}` in a newsletter or template is replaced with each recipient's username. It doesn't work in the subject or in Markdown links.
 
 Mail clients don't play videos, so embedded videos become links.
 

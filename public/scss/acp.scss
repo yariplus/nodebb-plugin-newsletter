@@ -6,4 +6,31 @@
   .blocklist {
     height: 160px;
   }
+
+  // Break very long words, so the table fits on a desktop screen. The widths keep normal words whole.
+  .history-subject, .history-groups, .history-sender {
+    overflow-wrap: anywhere;
+  }
+
+  .history-subject {
+    min-width: 6rem;
+  }
+
+  .history-groups {
+    min-width: 6.75rem;
+
+    .badge {
+      white-space: normal;
+    }
+  }
+
+  .history-sender {
+    min-width: 4.5rem;
+  }
+
+  // On a phone the table scrolls sideways. Keep the buttons in view.
+  .history-buttons {
+    position: sticky;
+    right: 0;
+  }
 }
