@@ -23,6 +23,7 @@
     { "hook": "static:app.load",            "method": "load" },
     { "hook": "filter:admin.header.build",  "method": "adminHeader" },
     { "hook": "filter:topic.thread_tools",  "method": "filterTopicThreadTools" },
+    { "hook": "filter:composer.build",      "method": "filterComposerBuild", "priority": 20 },
     { "hook": "static:privileges.global.init", "method": "addGlobalPrivilege" },
     { "hook": "filter:user.customSettings", "method": "filterUserCustomSettings" },
     { "hook": "filter:user.getSettings",    "method": "filterUserGetSettings" },
