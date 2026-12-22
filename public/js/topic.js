@@ -1,7 +1,7 @@
 // nodebb-plugin-newsletter
 // Client script.
 
-/* global $, socket, ajaxify, app */
+/* global $, ajaxify, app */
 
 $(document).ready(function () {
   function getSend () {
@@ -10,6 +10,23 @@ $(document).ready(function () {
 
   function alertError (err) {
     require(['alerts'], alerts => alerts.error(err))
+  }
+
+  // Run a click handler, but ignore more clicks until it's done. Otherwise a double-click opens two dialogs.
+  let busy = false
+  async function handleClick (e, handler) {
+    e.preventDefault()
+
+    if (busy) return
+    busy = true
+
+    try {
+      await handler()
+    } catch (err) {
+      alertError(err)
+    }
+
+    busy = false
   }
 
   async function canSend () {
@@ -21,7 +38,7 @@ $(document).ready(function () {
     return canSend
   }
 
-  // Add "Send as Newsletter" to the composer's submit menu, for new topics only.
+  // Add "Send as Newsletter" to the composer's submit menu, for topics but not replies.
   require(['hooks'], (hooks) => {
     hooks.on('filter:composer.create', async (hookData) => {
       const { postData, createData } = hookData
@@ -57,37 +74,30 @@ $(document).ready(function () {
   })
 
   // Send from the composer, using the unsaved title and content.
-  $(document).on('click', '.composer [data-action="newsletter"]', async function (e) {
-    e.preventDefault()
+  $(document).on('click', '.composer [data-action="newsletter"]', function (e) {
+    handleClick(e, async () => {
+      const $composer = $(this).closest('.composer')
+      const subject = $composer.find('input.title').val()
+      const raw = $composer.find('textarea.write').val()
 
-    const $composer = $(this).closest('.composer')
-    const subject = $composer.find('input.title').val()
-    const raw = $composer.find('textarea.write').val()
-
-    try {
-      const body = await socket.emit('plugins.composer.renderPreview', raw)
       const Send = await getSend()
+      const body = await Send.request('plugins.composer.renderPreview', raw)
 
-      Send.open({ subject, body, raw })
-    } catch (err) {
-      alertError(err)
-    }
+      await Send.open({ subject, body, raw })
+    })
   })
 
   // Send from an existing topic, using its title and first post.
   // The menu item is added to the topic tools by the filter:topic.thread_tools hook.
-  $(document).on('click', '.newsletter-topic-send', async function (e) {
-    e.preventDefault()
+  $(document).on('click', '.newsletter-topic-send', function (e) {
+    handleClick(e, async () => {
+      const tid = ajaxify.data.tid
+      if (!tid) return
 
-    const tid = ajaxify.data.tid
-    if (!tid) return
-
-    try {
-      const { title, content, newsletterSent } = await socket.emit('plugins.newsletter.getTopic', { tid })
       const Send = await getSend()
-      Send.open({ subject: title, body: content, tid, sentAt: newsletterSent })
-    } catch (err) {
-      alertError(err)
-    }
+      const { title, content, newsletterSent } = await Send.request('plugins.newsletter.getTopic', { tid })
+
+      await Send.open({ subject: title, body: content, tid, sentAt: newsletterSent })
+    })
   })
 })

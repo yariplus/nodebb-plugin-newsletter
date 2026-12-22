@@ -3,7 +3,7 @@
 
   <div class="row m-0">
     <div id="spy-container" class="col-12 col-md-8 px-0 mb-4" tabindex="0">
-      <form role="form" class="newsletter-settings">
+      <form role="form" class="newsletter-settings" autocomplete="off">
         <div class="mb-4">
           <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.global-settings")}}</h5>
 
@@ -45,63 +45,65 @@
         <div class="mb-4">
           <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.history")}}</h5>
 
-          {{{ if newsletters.length }}}
-          <div class="table-responsive">
-            <table class="table table-sm text-sm newsletter-history">
-              <thead>
-                <tr>
-                  <th>{{tx("newsletter:acp.history.date")}}</th>
-                  <th>{{tx("newsletter:acp.history.subject")}}</th>
-                  <th>{{tx("newsletter:acp.history.groups")}}</th>
-                  <th class="text-end">{{tx("newsletter:acp.history.recipients")}}</th>
-                  <th>{{tx("newsletter:acp.history.sender")}}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {{{ each newsletters }}}
-                <tr>
-                  <td class="text-nowrap"><span class="timeago" title="{./timestampISO}"></span></td>
-                  <td>
-                    <a href="#" data-action="newsletter.view" data-id="{./id}">{./subject}</a>
-                    {{{ if ./topicUrl }}}
-                    <a href="{./topicUrl}" target="_blank" title="{{tx("newsletter:acp.history.view-topic")}}"><i class="fa fa-fw fa-link"></i></a>
-                    {{{ end }}}
-                  </td>
-                  <td>
-                    {./groups}
-                    {{{ if ./override }}}
-                    <span class="badge text-bg-warning">{{tx("newsletter:acp.history.override")}}</span>
-                    {{{ end }}}
-                  </td>
-                  <td class="text-end">
-                    {./recipientCount}
-                    {{{ if ./failedCount }}}
-                    <span class="badge text-bg-danger" title="{{tx("newsletter:acp.history.failed")}}">{./failedCount}</span>
-                    {{{ end }}}
-                  </td>
-                  <td>
-                    {{{ if ./sender }}}
-                    <a href="{config.relative_path}/user/{./sender.userslug}" target="_blank">{./sender.username}</a>
-                    {{{ else }}}
-                    {{tx("global:former-user")}}
-                    {{{ end }}}
-                  </td>
-                  <td class="text-end text-nowrap">
-                    <button type="button" class="btn btn-sm btn-light" data-action="newsletter.resend" data-id="{./id}" title="{{tx("newsletter:acp.history.resend")}}"><i class="fa fa-fw fa-paper-plane"></i></button>
-                    {{{ if ./canPost }}}
-                    <button type="button" class="btn btn-sm btn-light" data-action="newsletter.post" data-id="{./id}" title="{{tx("newsletter:acp.history.post")}}"><i class="fa fa-fw fa-pencil"></i></button>
-                    {{{ end }}}
-                  </td>
-                </tr>
-                {{{ end }}}
-              </tbody>
-            </table>
+          <div id="newsletter-history">
+            {{{ if newsletters.length }}}
+            <div class="table-responsive">
+              <table class="table table-sm text-sm">
+                <thead>
+                  <tr>
+                    <th>{{tx("newsletter:acp.history.date")}}</th>
+                    <th>{{tx("newsletter:acp.history.subject")}}</th>
+                    <th>{{tx("newsletter:acp.history.groups")}}</th>
+                    <th class="text-end">{{tx("newsletter:acp.history.recipients")}}</th>
+                    <th>{{tx("newsletter:acp.history.sender")}}</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{{ each newsletters }}}
+                  <tr>
+                    <td class="text-nowrap"><span class="timeago" title="{./timestampISO}"></span></td>
+                    <td>
+                      <a href="#" data-action="newsletter.view" data-id="{./id}">{./subject}</a>
+                      {{{ if ./topicUrl }}}
+                      <a href="{./topicUrl}" target="_blank" title="{{tx("newsletter:acp.history.view-topic")}}"><i class="fa fa-fw fa-link"></i></a>
+                      {{{ end }}}
+                    </td>
+                    <td>
+                      {./groups}
+                      {{{ if ./override }}}
+                      <span class="badge text-bg-warning">{{tx("newsletter:acp.history.override")}}</span>
+                      {{{ end }}}
+                    </td>
+                    <td class="text-end">
+                      {./recipientCount}
+                      {{{ if ./failedCount }}}
+                      <span class="badge text-bg-danger" title="{{tx("newsletter:acp.history.failed")}}">{./failedCount}</span>
+                      {{{ end }}}
+                    </td>
+                    <td>
+                      {{{ if ./sender }}}
+                      <a href="{config.relative_path}/user/{./sender.userslug}" target="_blank">{./sender.username}</a>
+                      {{{ else }}}
+                      {{tx("global:former-user")}}
+                      {{{ end }}}
+                    </td>
+                    <td class="text-end text-nowrap">
+                      <button type="button" class="btn btn-sm btn-light" data-action="newsletter.resend" data-id="{./id}" title="{{tx("newsletter:acp.history.resend")}}"><i class="fa fa-fw fa-paper-plane"></i></button>
+                      {{{ if ./canPost }}}
+                      <button type="button" class="btn btn-sm btn-light" data-action="newsletter.post" data-id="{./id}" title="{{tx("newsletter:acp.history.post")}}"><i class="fa fa-fw fa-pencil"></i></button>
+                      {{{ end }}}
+                    </td>
+                  </tr>
+                  {{{ end }}}
+                </tbody>
+              </table>
+            </div>
+            <!-- IMPORT admin/partials/paginator.tpl -->
+            {{{ else }}}
+            <p class="text-muted">{{tx("newsletter:acp.history.empty")}}</p>
+            {{{ end }}}
           </div>
-          <!-- IMPORT admin/partials/paginator.tpl -->
-          {{{ else }}}
-          <p class="text-muted">{{tx("newsletter:acp.history.empty")}}</p>
-          {{{ end }}}
         </div>
         <div class="mb-4">
           <h5 class="fw-bold tracking-tight settings-header">{{tx("newsletter:acp.send-newsletter")}}</h5>
