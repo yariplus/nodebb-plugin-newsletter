@@ -32,6 +32,16 @@ define('admin/plugins/newsletter', [
     }
   }
 
+  // Run saves one after another, in the order they were asked for. A save can need the result
+  // of the one before it, such as the id of a new template.
+  function makeQueue () {
+    let last = Promise.resolve()
+
+    return (save) => {
+      last = last.then(save).catch(alerts.error)
+    }
+  }
+
   // Ask before doing something that can't be undone.
   async function ask (text) {
     const translated = await translator.translate(text)
@@ -39,16 +49,24 @@ define('admin/plugins/newsletter', [
     return new Promise(resolve => bootbox.confirm(translated, resolve))
   }
 
+  // The address of the page of the history that is showing.
+  let historyUrl
+
   // Reload only the history, so unsaved changes on the rest of the page stay.
   async function refreshHistory () {
     if (!$('#newsletter-history').length) return
 
+    const url = historyUrl
+
     try {
-      const html = await $.get(window.location.href)
+      const html = await $.get(url)
       const $history = $('<div>').append($.parseHTML(html)).find('#newsletter-history')
 
       // After a while, admins have to log in again, and this gets the login page.
       if (!$history.length) throw new Error('No history in the page.')
+
+      // Another page was opened in the meantime.
+      if (url !== historyUrl) return
 
       $('#newsletter-history').empty().append($history.contents())
       $('#newsletter-history .timeago').timeago()
@@ -58,18 +76,18 @@ define('admin/plugins/newsletter', [
   }
 
   Newsletter.init = () => {
+    const queueSave = makeQueue()
     const $blocklist = $('#email-global-blocklist')
     let previous = $blocklist.prop('defaultValue')
 
     // Save the global settings, and the template if it was edited.
-    $('#save').on('click', async (e) => {
+    $('#save').on('click', (e) => {
       e.preventDefault()
 
       if (isTemplateEdited()) saveTemplate()
 
-      const saving = $blocklist.val()
-
-      try {
+      queueSave(async () => {
+        const saving = $blocklist.val()
         const blocklist = await Send.request('admin.Newsletter.saveBlocklist', { blocklist: saving, previous })
 
         // Show the saved list, unless more was typed since.
@@ -78,9 +96,7 @@ define('admin/plugins/newsletter', [
         previous = isUnchanged ? blocklist : saving
 
         alerts.success('[[newsletter:acp.settings-saved]]')
-      } catch (err) {
-        alerts.error(err)
-      }
+      })
     })
 
     // Pressing Enter in the template name saves the template. Without this, the browser
@@ -153,6 +169,18 @@ define('admin/plugins/newsletter', [
       })
     }))
 
+    // Show another page of the history, without reloading the rest of the admin page.
+    $('#newsletter-history').on('click', '.pagination a[href^="?"]', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return
+
+      e.preventDefault()
+      e.stopPropagation()
+
+      historyUrl = new URL($(this).attr('href'), window.location.href).href
+      refreshHistory()
+    })
+
+    historyUrl = window.location.href
     $('#newsletter-history .timeago').timeago()
 
     // Templates
@@ -191,39 +219,32 @@ define('admin/plugins/newsletter', [
       showTemplate(id)
     })
 
-    async function saveTemplate () {
+    function saveTemplate () {
       const saving = shown
-      const data = {
-        id: saving.id,
-        name: $templateName.val(),
-        content: $templateContent.val()
-      }
+      const name = $templateName.val()
+      const content = $templateContent.val()
 
-      // A new template has no id until it's saved. A second click before that would make another one.
-      if (!saving.id && saving.isSaving) return
-      saving.isSaving = true
-
-      try {
-        const template = await Send.request('admin.Newsletter.saveTemplate', data)
+      queueSave(async () => {
+        // A new template got its id from the save before this one, if there was one.
+        const { id } = saving
+        const { edited } = templates[id] || {}
+        const template = await Send.request('admin.Newsletter.saveTemplate', { id, name, content, edited })
 
         if (!templates[template.id]) $templates.append($('<option>').val(template.id))
         $templates.find(`option[value="${template.id}"]`).text(template.name)
 
         templates[template.id] = template
 
+        saving.id = String(template.id)
+
         // Leave the form alone if it shows another template by now, and keep what was typed since.
         if (shown === saving) {
-          saving.id = String(template.id)
           $templates.val(saving.id)
-          if ($templateName.val() === data.name) $templateName.val(template.name)
+          if ($templateName.val() === name) $templateName.val(template.name)
         }
 
         alerts.success('[[newsletter:acp.template-saved]]')
-      } catch (err) {
-        alerts.error(err)
-      }
-
-      saving.isSaving = false
+      })
     }
 
     // Saved templates can't be picked until they have loaded. They would look empty,

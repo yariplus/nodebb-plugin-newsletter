@@ -20,6 +20,10 @@ define('newsletter-send', [
   // so they are added after translating. Otherwise [[...]] in them would become markup.
   const BODY_PLACEHOLDER = '<!-- newsletter-body -->'
 
+  // NodeBB closes the connection when it gets a message over 1 MB. Leave a little room for the
+  // rest of the message.
+  const MAX_REQUEST_SIZE = 990000
+
   // Whether the current user can send newsletters. Checked once per page load.
   let permissions
   Send.getPermissions = () => {
@@ -39,6 +43,8 @@ define('newsletter-send', [
   // if its dialog was cancelled in the meantime, so fail right away unless canWait is set.
   Send.request = async (event, data, { lostMessage = '[[newsletter:error.connection-lost]]', canWait = false } = {}) => {
     if (!canWait && !socket.connected) throw new Error('[[newsletter:error.connection-lost]]')
+
+    if (new Blob([JSON.stringify(data)]).size > MAX_REQUEST_SIZE) throw new Error('[[newsletter:error.too-large]]')
 
     let onDisconnect
 
@@ -208,7 +214,7 @@ define('newsletter-send', [
       const template = templates.find(t => String(t.id) === $template.val())
       const previewBody = template ? template.content.split('{body}').join(body) : body
 
-      preview.innerHTML = '<style>.img-fluid { max-width: 100%; height: auto; }</style>' + html.split(BODY_PLACEHOLDER).join(previewBody)
+      preview.innerHTML = '<style>.img-fluid, .img-thumbnail { max-width: 100%; height: auto; }</style>' + html.split(BODY_PLACEHOLDER).join(previewBody)
     }
 
     // Render the content field into the newsletter body, unless that's already done.
@@ -222,7 +228,7 @@ define('newsletter-send', [
 
       const id = ++renderId
       const content = $content.val()
-      const html = isHtml ? content : await Send.request('plugins.composer.renderPreview', content)
+      const html = isHtml ? content : await Send.request('plugins.newsletter.render', { raw: content })
 
       if (id !== renderId) return
 

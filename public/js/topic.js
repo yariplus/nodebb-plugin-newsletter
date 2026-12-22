@@ -38,13 +38,14 @@ $(document).ready(function () {
     return canSend
   }
 
-  // Add "Send as Newsletter" to the composer's submit menu, for topics but not replies.
+  // Add "Send as Newsletter" to the composer's submit menu, for new topics only.
+  // Existing topics are sent from the topic tools, so the email can link to the topic.
   require(['hooks'], (hooks) => {
     hooks.on('filter:composer.create', async (hookData) => {
       const { postData, createData } = hookData
-      const isTopic = postData && (postData.isMain || (postData.action === 'topics.post'))
+      const isNewTopic = postData && postData.action === 'topics.post'
 
-      if (isTopic && Array.isArray(createData.submitOptions) && await canSend()) {
+      if (isNewTopic && Array.isArray(createData.submitOptions) && await canSend()) {
         createData.submitOptions.push({
           action: 'newsletter',
           text: '[[newsletter:send.as.newsletter]]',
@@ -81,7 +82,7 @@ $(document).ready(function () {
       const raw = $composer.find('textarea.write').val()
 
       const Send = await getSend()
-      const body = await Send.request('plugins.composer.renderPreview', raw)
+      const body = await Send.request('plugins.newsletter.render', { raw })
 
       await Send.open({ subject, body, raw })
     })

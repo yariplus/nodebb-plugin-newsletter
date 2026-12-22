@@ -37,14 +37,16 @@
 	"error.no-raw": "This newsletter was sent by an older version of the plugin and can't be posted as a topic.",
 	"error.already-posted": "This newsletter already has a topic.",
 	"error.template-not-found": "Template not found.",
+	"error.template-changed": "Another administrator changed this template after you opened it. Copy your changes, then reload the page and try again.",
 	"error.template-name": "Please enter a template name.",
 	"error.template-body": "The template needs a {body} tag to mark where the newsletter goes.",
 	"error.already-sending": "You already have a newsletter on its way. Please wait until it's done.",
 
 	"error.no-subject": "Please enter a subject.",
 	"error.no-content": "The newsletter has no content.",
-	"error.topic-deleted": "This topic or its first post has been deleted, so it can't be sent.",
+	"error.topic-deleted": "This topic or its first post is deleted or not published yet, so it can't be sent.",
 	"error.no-recipients": "Nobody in the selected groups can receive this newsletter, so nothing was sent.",
+	"error.too-large": "This is over 1 MB, which is too big to send to the server. If it has images pasted in, link to them instead.",
 	"error.connection-lost": "The connection was lost. Please try again.",
 	"error.connection-lost-sending": "The connection was lost while sending. The newsletter may still be going out. Before you send it again, check the history in the admin panel or ask an administrator.",
 
