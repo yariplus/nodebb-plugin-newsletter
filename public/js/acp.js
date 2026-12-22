@@ -1,7 +1,7 @@
 // nodebb-plugin-newsletter
 // Admin script.
 
-/* global define, $, bootbox */
+/* global define, $, bootbox, socket */
 
 define('admin/plugins/newsletter', [
   'alerts',
@@ -230,10 +230,21 @@ define('admin/plugins/newsletter', [
     // and saving would replace them.
     $templates.val('').prop('disabled', true)
 
-    Send.request('admin.Newsletter.getTemplates', {}, { canWait: true }).then((list) => {
-      list.forEach(template => { templates[template.id] = template })
-      $templates.prop('disabled', false)
-    }).catch(alerts.error)
+    async function loadTemplates () {
+      try {
+        const list = await Send.request('admin.Newsletter.getTemplates', {}, { canWait: true })
+
+        list.forEach(template => { templates[template.id] = template })
+        $templates.prop('disabled', false)
+      } catch (err) {
+        // The connection was lost. Ask again, which waits until it's back.
+        if (!socket.connected) return loadTemplates()
+
+        alerts.error(err)
+      }
+    }
+
+    loadTemplates()
 
     $templates.on('change', () => switchTemplate($templates.val()))
 
