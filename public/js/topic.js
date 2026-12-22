@@ -78,6 +78,12 @@ $(document).ready(function () {
   $(document).on('click', '.composer [data-action="newsletter"]', function (e) {
     handleClick(e, async () => {
       const $composer = $(this).closest('.composer')
+
+      // Until an upload is done, the text only has a placeholder for it.
+      const uploads = await app.require('composer/uploads')
+      const inProgress = uploads.inProgress[$composer.attr('data-uuid')]
+      if (inProgress && inProgress.length) throw new Error('[[error:still-uploading]]')
+
       const subject = $composer.find('input.title').val()
       const raw = $composer.find('textarea.write').val()
 
