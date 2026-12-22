@@ -12,9 +12,11 @@ define('admin/plugins/newsletter', [
   const Newsletter = {}
 
   Newsletter.init = () => {
-    // Save the global settings.
+    // Save the global settings, and the template if it was edited.
     $('#save').on('click', (e) => {
       e.preventDefault()
+
+      if (isTemplateEdited()) saveTemplate()
 
       socket.emit('admin.Newsletter.saveBlocklist', { blocklist: $('#email-global-blocklist').val() }, (err, blocklist) => {
         if (err) return alerts.error(err)
@@ -22,6 +24,13 @@ define('admin/plugins/newsletter', [
         $('#email-global-blocklist').val(blocklist)
         alerts.success('[[newsletter:acp.settings-saved]]')
       })
+    })
+
+    // Pressing Enter in the template name saves the template. Without this, the browser
+    // submits the form, which reloads the page and loses any edits.
+    $('.newsletter-settings').on('submit', (e) => {
+      e.preventDefault()
+      saveTemplate()
     })
 
     // Write and send a new newsletter.
@@ -109,17 +118,13 @@ define('admin/plugins/newsletter', [
       $templateContent.val(template.content)
     }
 
-    socket.emit('admin.Newsletter.getTemplates', {}, (err, list) => {
-      if (err) return alerts.error(err)
+    function isTemplateEdited () {
+      const template = templates[$templates.val()] || { name: '', content: '' }
 
-      list.forEach(template => { templates[template.id] = template })
-    })
+      return $templateName.val() !== template.name || $templateContent.val() !== template.content
+    }
 
-    $templates.on('change', () => showTemplate($templates.val()))
-
-    $('[data-action="template.new"]').on('click', () => showTemplate(''))
-
-    $('[data-action="template.save"]').on('click', () => {
+    function saveTemplate () {
       const data = {
         id: $templates.val(),
         name: $templateName.val(),
@@ -137,7 +142,19 @@ define('admin/plugins/newsletter', [
 
         alerts.success('[[newsletter:acp.template-saved]]')
       })
+    }
+
+    socket.emit('admin.Newsletter.getTemplates', {}, (err, list) => {
+      if (err) return alerts.error(err)
+
+      list.forEach(template => { templates[template.id] = template })
     })
+
+    $templates.on('change', () => showTemplate($templates.val()))
+
+    $('[data-action="template.new"]').on('click', () => showTemplate(''))
+
+    $('[data-action="template.save"]').on('click', saveTemplate)
 
     $('[data-action="template.delete"]').on('click', async () => {
       const id = $templates.val()

@@ -22,7 +22,7 @@
     <select class="form-select" id="newsletter-template">
       <option value="">[[newsletter:modal.no-template]]</option>
       {{{ each templates }}}
-      <option value="{./id}">{./name}</option>
+      <option value="{./id}"></option>
       {{{ end }}}
     </select>
   </div>
