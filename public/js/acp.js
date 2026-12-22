@@ -144,10 +144,15 @@ define('admin/plugins/newsletter', [
       })
     }
 
+    // Saved templates can't be picked until they have loaded. They would look empty,
+    // and saving would replace them.
+    $templates.val('').prop('disabled', true)
+
     socket.emit('admin.Newsletter.getTemplates', {}, (err, list) => {
       if (err) return alerts.error(err)
 
       list.forEach(template => { templates[template.id] = template })
+      $templates.prop('disabled', false)
     })
 
     $templates.on('change', () => showTemplate($templates.val()))
