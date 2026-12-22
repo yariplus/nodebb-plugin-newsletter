@@ -62,14 +62,14 @@
                 <tbody>
                   {{{ each newsletters }}}
                   <tr>
-                    <td class="text-nowrap"><span class="timeago" title="{./timestampISO}"></span></td>
-                    <td>
+                    <td><span class="timeago" title="{./timestampISO}"></span></td>
+                    <td class="history-subject">
                       <a href="#" data-action="newsletter.view" data-id="{./id}">{./subject}</a>
                       {{{ if ./topicUrl }}}
                       <a href="{./topicUrl}" target="_blank" title="{{tx("newsletter:acp.history.view-topic")}}"><i class="fa fa-fw fa-link"></i></a>
                       {{{ end }}}
                     </td>
-                    <td>
+                    <td class="history-groups">
                       {./groups}
                       {{{ if ./override }}}
                       <span class="badge text-bg-warning">{{tx("newsletter:acp.history.override")}}</span>
@@ -81,14 +81,14 @@
                       <span class="badge text-bg-danger" title="{{tx("newsletter:acp.history.failed")}}">{./failedCount}</span>
                       {{{ end }}}
                     </td>
-                    <td>
+                    <td class="history-sender">
                       {{{ if ./sender }}}
                       <a href="{config.relative_path}/user/{./sender.userslug}" target="_blank">{./sender.username}</a>
                       {{{ else }}}
                       {{tx("global:former-user")}}
                       {{{ end }}}
                     </td>
-                    <td class="text-end text-nowrap">
+                    <td class="text-end text-nowrap history-buttons">
                       <button type="button" class="btn btn-sm btn-light" data-action="newsletter.resend" data-id="{./id}" title="{{tx("newsletter:acp.history.resend")}}"><i class="fa fa-fw fa-paper-plane"></i></button>
                       {{{ if ./canPost }}}
                       <button type="button" class="btn btn-sm btn-light" data-action="newsletter.post" data-id="{./id}" title="{{tx("newsletter:acp.history.post")}}"><i class="fa fa-fw fa-pencil"></i></button>

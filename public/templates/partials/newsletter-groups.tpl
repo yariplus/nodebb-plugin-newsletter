@@ -12,7 +12,7 @@
     {{{ each groups }}}
     <div class="form-check form-switch">
       <input type="checkbox" class="form-check-input nl-group" role="switch" id="newsletter-group-{@index}">
-      <label class="form-check-label" for="newsletter-group-{@index}"></label>
+      <label class="form-check-label text-break" for="newsletter-group-{@index}"></label>
     </div>
     {{{ end }}}
   </div>

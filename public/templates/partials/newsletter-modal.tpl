@@ -33,6 +33,6 @@
   <div class="border rounded p-3 newsletter-preview">
     <div class="fw-semibold" id="newsletter-preview-subject"></div>
     <hr>
-    <div id="newsletter-preview-body"></div>
+    <div class="rounded p-2" id="newsletter-preview-body"></div>
   </div>
 </div>
