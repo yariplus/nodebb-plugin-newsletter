@@ -197,6 +197,16 @@ define('newsletter-send', [
       return dialog.find('.nl-group:checked').map((i, el) => $(el).attr('data-group')).get()
     }
 
+    // Names are set here and not in the template, which is translated. A group owner can
+    // name a group [[...]], and translating that would show other text or a link.
+    groups.forEach(({ name }, i) => {
+      const $group = dialog.find(`#newsletter-group-${i}`)
+
+      $group.attr('data-group', name)
+      $group.siblings('label').text(name)
+    })
+    templates.forEach(({ id, name }) => $template.find(`option[value="${id}"]`).text(name))
+
     // Set as text, not through the template, so the subject shows exactly as written.
     $subject.val(subject)
     dialog.find('#newsletter-preview-subject').text(subject)
