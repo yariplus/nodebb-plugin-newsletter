@@ -1,7 +1,7 @@
 // nodebb-plugin-newsletter
 // Admin script.
 
-/* global define, $, socket, bootbox, ajaxify */
+/* global define, $, bootbox, socket */
 
 define('admin/plugins/newsletter', [
   'alerts',
@@ -11,19 +11,76 @@ define('admin/plugins/newsletter', [
 ], (alerts, translator, Send, categorySelector) => {
   const Newsletter = {}
 
+  // Wrap a handler so it ignores more calls until it's done, and shows any error.
+  // Otherwise a double-click opens two dialogs.
+  function oneAtATime (handler) {
+    let busy = false
+
+    return async function (arg) {
+      if (arg instanceof $.Event) arg.preventDefault()
+
+      if (busy) return
+      busy = true
+
+      try {
+        await handler.call(this, arg)
+      } catch (err) {
+        alerts.error(err)
+      }
+
+      busy = false
+    }
+  }
+
+  // Ask before doing something that can't be undone.
+  async function ask (text) {
+    const translated = await translator.translate(text)
+
+    return new Promise(resolve => bootbox.confirm(translated, resolve))
+  }
+
+  // Reload only the history, so unsaved changes on the rest of the page stay.
+  async function refreshHistory () {
+    if (!$('#newsletter-history').length) return
+
+    try {
+      const html = await $.get(window.location.href)
+      const $history = $('<div>').append($.parseHTML(html)).find('#newsletter-history')
+
+      // After a while, admins have to log in again, and this gets the login page.
+      if (!$history.length) throw new Error('No history in the page.')
+
+      $('#newsletter-history').empty().append($history.contents())
+      $('#newsletter-history .timeago').timeago()
+    } catch (err) {
+      alerts.alert({ type: 'warning', title: '[[global:alert.warning]]', message: '[[newsletter:acp.history.not-updated]]' })
+    }
+  }
+
   Newsletter.init = () => {
+    const $blocklist = $('#email-global-blocklist')
+    let previous = $blocklist.prop('defaultValue')
+
     // Save the global settings, and the template if it was edited.
-    $('#save').on('click', (e) => {
+    $('#save').on('click', async (e) => {
       e.preventDefault()
 
       if (isTemplateEdited()) saveTemplate()
 
-      socket.emit('admin.Newsletter.saveBlocklist', { blocklist: $('#email-global-blocklist').val() }, (err, blocklist) => {
-        if (err) return alerts.error(err)
+      const saving = $blocklist.val()
 
-        $('#email-global-blocklist').val(blocklist)
+      try {
+        const blocklist = await Send.request('admin.Newsletter.saveBlocklist', { blocklist: saving, previous })
+
+        // Show the saved list, unless more was typed since.
+        const isUnchanged = $blocklist.val() === saving
+        if (isUnchanged) $blocklist.val(blocklist)
+        previous = isUnchanged ? blocklist : saving
+
         alerts.success('[[newsletter:acp.settings-saved]]')
-      })
+      } catch (err) {
+        alerts.error(err)
+      }
     })
 
     // Pressing Enter in the template name saves the template. Without this, the browser
@@ -34,75 +91,69 @@ define('admin/plugins/newsletter', [
     })
 
     // Write and send a new newsletter.
-    $('[data-action="newsletter.compose"]').on('click', () => {
-      Send.open({
+    $('[data-action="newsletter.compose"]').on('click', oneAtATime(async () => {
+      await Send.open({
         raw: '',
         editable: true,
-        onSent: () => ajaxify.refresh()
+        onSent: refreshHistory
       })
-    })
+    }))
 
     // Show a sent newsletter from the history.
-    $('.newsletter-history').on('click', '[data-action="newsletter.view"]', function (e) {
-      e.preventDefault()
+    $('#newsletter-history').on('click', '[data-action="newsletter.view"]', oneAtATime(async function () {
+      const newsletter = await Send.request('admin.Newsletter.getHistoryItem', { id: $(this).attr('data-id') })
 
-      socket.emit('admin.Newsletter.getHistoryItem', { id: $(this).attr('data-id') }, (err, newsletter) => {
-        if (err) return alerts.error(err)
+      // Sandboxed, so scripts in the body can't run in the ACP.
+      const $frame = $('<iframe sandbox class="w-100 border-0 newsletter-history-body" style="min-height: 60vh;"></iframe>')
+      $frame.attr('srcdoc', newsletter.body)
 
-        // Sandboxed, so scripts in the body can't run in the ACP.
-        const $frame = $('<iframe sandbox class="w-100 border-0 newsletter-history-body" style="min-height: 60vh;"></iframe>')
-        $frame.attr('srcdoc', newsletter.body)
-
-        const dialog = bootbox.dialog({
-          title: $('<span>').text(newsletter.subject).html(),
-          message: '<div></div>',
-          size: 'large',
-          onEscape: true,
-          backdrop: true
-        })
-
-        dialog.find('.bootbox-body').empty().append($frame)
+      const dialog = bootbox.dialog({
+        title: $('<span>').text(newsletter.subject).html(),
+        message: '<div></div>',
+        size: 'large',
+        onEscape: true,
+        backdrop: true
       })
-    })
+
+      dialog.find('.bootbox-body').empty().append($frame)
+    }))
 
     // Edit a sent newsletter and send it again.
-    $('.newsletter-history').on('click', '[data-action="newsletter.resend"]', function () {
-      socket.emit('admin.Newsletter.getHistoryItem', { id: $(this).attr('data-id') }, (err, newsletter) => {
-        if (err) return alerts.error(err)
+    $('#newsletter-history').on('click', '[data-action="newsletter.resend"]', oneAtATime(async function () {
+      const newsletter = await Send.request('admin.Newsletter.getHistoryItem', { id: $(this).attr('data-id') })
 
-        Send.open({
-          subject: newsletter.subject,
-          // Use the content from before the template was applied, so it isn't applied twice.
-          // Older newsletters only saved the final html.
-          body: newsletter.content || newsletter.body,
-          // Older newsletters have no saved raw content, so their html is edited instead.
-          raw: newsletter.raw || undefined,
-          tid: newsletter.tid || undefined,
-          template: newsletter.content ? newsletter.template : undefined,
-          editable: true,
-          onSent: () => ajaxify.refresh()
-        })
+      await Send.open({
+        subject: newsletter.subject,
+        // Use the content from before the template was applied, so it isn't applied twice.
+        // Older newsletters only saved the final html.
+        body: newsletter.content || newsletter.body,
+        // Older newsletters have no saved raw content, so their html is edited instead.
+        raw: newsletter.raw || undefined,
+        tid: newsletter.tid || undefined,
+        template: newsletter.content ? newsletter.template : undefined,
+        editable: true,
+        onSent: refreshHistory
       })
-    })
+    }))
 
     // Post a sent newsletter as a new topic.
-    $('.newsletter-history').on('click', '[data-action="newsletter.post"]', function () {
+    $('#newsletter-history').on('click', '[data-action="newsletter.post"]', oneAtATime(async function () {
       const id = $(this).attr('data-id')
 
-      categorySelector.modal({
-        title: '[[newsletter:acp.history.select-category]]',
-        onSubmit: (category) => {
-          socket.emit('admin.Newsletter.postAsTopic', { id, cid: category.cid }, (err) => {
-            if (err) return alerts.error(err)
+      const postAsTopic = oneAtATime(async function (category) {
+        await Send.request('admin.Newsletter.postAsTopic', { id, cid: category.cid })
 
-            alerts.success('[[newsletter:acp.history.posted]]')
-            ajaxify.refresh()
-          })
-        }
+        alerts.success('[[newsletter:acp.history.posted]]')
+        await refreshHistory()
       })
-    })
 
-    $('.newsletter-history .timeago').timeago()
+      await categorySelector.modal({
+        title: '[[newsletter:acp.history.select-category]]',
+        onSubmit: postAsTopic
+      })
+    }))
+
+    $('#newsletter-history .timeago').timeago()
 
     // Templates
     const templates = {}
@@ -110,77 +161,112 @@ define('admin/plugins/newsletter', [
     const $templateName = $('#template-name')
     const $templateContent = $('#template-content')
 
+    // The template in the form. Replaced whenever another one is shown, so a save or delete
+    // that finishes later can tell whether its template is still there.
+    let shown = { id: '' }
+
     function showTemplate (id) {
       const template = templates[id] || { name: '', content: '' }
 
-      $templates.val(template.id ? String(template.id) : '')
+      shown = { id: template.id ? String(template.id) : '' }
+
+      $templates.val(shown.id)
       $templateName.val(template.name)
       $templateContent.val(template.content)
     }
 
     function isTemplateEdited () {
-      const template = templates[$templates.val()] || { name: '', content: '' }
+      const template = templates[shown.id] || { name: '', content: '' }
 
       return $templateName.val() !== template.name || $templateContent.val() !== template.content
     }
 
-    function saveTemplate () {
+    // Show another template, but ask first if that would lose changes.
+    const switchTemplate = oneAtATime(async (id) => {
+      // Keep the current one selected while asking.
+      $templates.val(shown.id)
+
+      if (isTemplateEdited() && !await ask('[[newsletter:acp.confirm-discard-template]]')) return
+
+      showTemplate(id)
+    })
+
+    async function saveTemplate () {
+      const saving = shown
       const data = {
-        id: $templates.val(),
+        id: saving.id,
         name: $templateName.val(),
         content: $templateContent.val()
       }
 
-      socket.emit('admin.Newsletter.saveTemplate', data, (err, template) => {
-        if (err) return alerts.error(err)
+      // A new template has no id until it's saved. A second click before that would make another one.
+      if (!saving.id && saving.isSaving) return
+      saving.isSaving = true
+
+      try {
+        const template = await Send.request('admin.Newsletter.saveTemplate', data)
 
         if (!templates[template.id]) $templates.append($('<option>').val(template.id))
         $templates.find(`option[value="${template.id}"]`).text(template.name)
 
         templates[template.id] = template
-        showTemplate(template.id)
+
+        // Leave the form alone if it shows another template by now, and keep what was typed since.
+        if (shown === saving) {
+          saving.id = String(template.id)
+          $templates.val(saving.id)
+          if ($templateName.val() === data.name) $templateName.val(template.name)
+        }
 
         alerts.success('[[newsletter:acp.template-saved]]')
-      })
+      } catch (err) {
+        alerts.error(err)
+      }
+
+      saving.isSaving = false
     }
 
     // Saved templates can't be picked until they have loaded. They would look empty,
     // and saving would replace them.
     $templates.val('').prop('disabled', true)
 
-    socket.emit('admin.Newsletter.getTemplates', {}, (err, list) => {
-      if (err) return alerts.error(err)
+    async function loadTemplates () {
+      try {
+        const list = await Send.request('admin.Newsletter.getTemplates', {}, { canWait: true })
 
-      list.forEach(template => { templates[template.id] = template })
-      $templates.prop('disabled', false)
-    })
+        list.forEach(template => { templates[template.id] = template })
+        $templates.prop('disabled', false)
+      } catch (err) {
+        // The connection was lost. Ask again, which waits until it's back.
+        if (!socket.connected) return loadTemplates()
 
-    $templates.on('change', () => showTemplate($templates.val()))
+        alerts.error(err)
+      }
+    }
 
-    $('[data-action="template.new"]').on('click', () => showTemplate(''))
+    loadTemplates()
+
+    $templates.on('change', () => switchTemplate($templates.val()))
+
+    $('[data-action="template.new"]').on('click', () => switchTemplate(''))
 
     $('[data-action="template.save"]').on('click', saveTemplate)
 
-    $('[data-action="template.delete"]').on('click', async () => {
-      const id = $templates.val()
-      if (!id) return showTemplate('')
+    $('[data-action="template.delete"]').on('click', oneAtATime(async () => {
+      const deleting = shown
+      if (!deleting.id) return switchTemplate('')
 
-      const confirmText = await translator.translate('[[newsletter:acp.confirm-delete-template]]')
+      if (!await ask('[[newsletter:acp.confirm-delete-template]]')) return
 
-      bootbox.confirm(confirmText, okay => {
-        if (!okay) return
+      const { id } = deleting
+      await Send.request('admin.Newsletter.deleteTemplate', { id })
 
-        socket.emit('admin.Newsletter.deleteTemplate', { id }, err => {
-          if (err) return alerts.error(err)
+      delete templates[id]
+      $templates.find(`option[value="${id}"]`).remove()
+      if (shown === deleting) showTemplate('')
 
-          delete templates[id]
-          $templates.find(`option[value="${id}"]`).remove()
-          showTemplate('')
-
-          alerts.success('[[newsletter:acp.template-deleted]]')
-        })
-      })
-    })
+      alerts.success('[[newsletter:acp.template-deleted]]')
+    }))
   }
 
   return Newsletter

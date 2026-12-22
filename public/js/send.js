@@ -20,30 +20,38 @@ define('newsletter-send', [
   // so they are added after translating. Otherwise [[...]] in them would become markup.
   const BODY_PLACEHOLDER = '<!-- newsletter-body -->'
 
-  function escapeRegExp (str) {
-    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  }
-
-  // Append the full origin to relative links and uploaded images/files.
-  function absolutizeUrls (body) {
-    const origin = window.location.origin
-    const prefix = escapeRegExp(config.relative_path)
-
-    // Skips protocol-relative urls like "//example.com".
-    return body.replace(new RegExp(`((?:href|src)=")(${prefix}/)(?!/)`, 'gi'), `$1${origin}$2`)
-  }
-
   // Whether the current user can send newsletters. Checked once per page load.
   let permissions
   Send.getPermissions = () => {
     if (!app.user.uid) return Promise.resolve({ canSend: false, isAdmin: false })
 
-    permissions = permissions || socket.emit('plugins.newsletter.canSend').catch(() => {
+    permissions = permissions || Send.request('plugins.newsletter.canSend', null, { canWait: true }).catch(() => {
       permissions = null
       return { canSend: false, isAdmin: false }
     })
 
     return permissions
+  }
+
+  // Ask the server for something. If the connection drops first, its answer never arrives, and
+  // whatever waits for it would wait forever. Fail with lostMessage instead.
+  // Without a connection, a request waits for the next one. A newsletter would then go out even
+  // if its dialog was cancelled in the meantime, so fail right away unless canWait is set.
+  Send.request = async (event, data, { lostMessage = '[[newsletter:error.connection-lost]]', canWait = false } = {}) => {
+    if (!canWait && !socket.connected) throw new Error('[[newsletter:error.connection-lost]]')
+
+    let onDisconnect
+
+    const disconnected = new Promise((resolve, reject) => {
+      onDisconnect = () => reject(new Error(lostMessage))
+      socket.on('disconnect', onDisconnect)
+    })
+
+    try {
+      return await Promise.race([socket.emit(event, data), disconnected])
+    } finally {
+      socket.off('disconnect', onDisconnect)
+    }
   }
 
   // Open the send dialog for the given newsletter.
@@ -57,22 +65,26 @@ define('newsletter-send', [
   // onSent: Called with the send result after a successful send.
   Send.open = async ({ subject, body, raw, tid, sentAt, template, editable, onSent }) => {
     const [groups, templates, { isAdmin }] = await Promise.all([
-      socket.emit('plugins.newsletter.getGroups'),
-      socket.emit('plugins.newsletter.getTemplates'),
+      Send.request('plugins.newsletter.getGroups'),
+      Send.request('plugins.newsletter.getTemplates'),
       Send.getPermissions()
     ])
 
-    const [title, defaultSubject, sendLabel, cancelLabel] = await Promise.all([
+    const [title, sendLabel, sendingLabel, cancelLabel, closeLabel] = await Promise.all([
       translate('[[newsletter:modal.title]]'),
-      translate('[[newsletter:modal.default-subject]]'),
       translate('[[newsletter:modal.send]]'),
-      translate('[[newsletter:modal.cancel]]')
+      translate('[[newsletter:modal.sending]]'),
+      translate('[[newsletter:modal.cancel]]'),
+      translate('[[global:buttons.close]]')
     ])
 
-    subject = subject || defaultSubject
-    body = absolutizeUrls(body || '')
+    subject = subject || ''
+    body = body || ''
 
+    // Edited html doesn't match the topic's own markdown any more, so don't keep that with it.
     const isHtml = editable && typeof raw !== 'string'
+    if (isHtml) raw = ''
+
     const sentDate = sentAt ? new Date(sentAt).toLocaleString() : ''
     const topicUrl = tid ? `${window.location.origin}${config.relative_path}/topic/${tid}` : ''
 
@@ -93,36 +105,7 @@ define('newsletter-send', [
           label: sendLabel,
           className: 'btn-primary',
           callback: () => {
-            const groups = getSelectedGroups()
-            const override = isAdmin && $override.is(':checked')
-            const blocklist = $blocklistCheck.is(':checked') ? $blocklist.val().split(/[\n, ]+/).map(e => e.trim()).filter(Boolean) : []
-            const prefixTitle = $prefixTitle.is(':checked')
-            const template = $template.val() || null
-
-            if (!groups.length) {
-              alerts.error('[[newsletter:error.no-groups]]')
-              return false
-            }
-
-            if (editable) subject = $subject.val() || defaultSubject
-
-            const $send = dialog.find('.modal-footer .btn-primary').prop('disabled', true)
-
-            // Wait for the preview of the latest edit to be rendered.
-            rendering.then(() => socket.emit('plugins.newsletter.send', { subject, body, raw, groups, override, blocklist, prefixTitle, tid, template })).then((result) => {
-              dialog.modal('hide')
-
-              if (result.failed) {
-                alerts.alert({ type: 'warning', title: '[[global:alert.warning]]', message: `[[newsletter:alert.sent-failed, ${result.count}, ${result.failed}]]` })
-              } else {
-                alerts.success(`[[newsletter:alert.sent-count, ${result.count}]]`)
-              }
-
-              if (typeof onSent === 'function') onSent(result)
-            }, err => {
-              $send.prop('disabled', false)
-              alerts.error(err)
-            })
+            send()
 
             // Keep the dialog open until the newsletter is sent.
             return false
@@ -131,6 +114,8 @@ define('newsletter-send', [
       }
     })
 
+    const $send = dialog.find('.modal-footer .btn-primary')
+    const $cancel = dialog.find('.modal-footer .btn-link')
     const $everyone = dialog.find('#newsletter-group-everyone')
     const $custom = dialog.find('#custom-groups')
     const $override = dialog.find('#newsletter-override')
@@ -142,42 +127,120 @@ define('newsletter-send', [
     const $subject = dialog.find('#newsletter-subject')
     const $content = dialog.find('#newsletter-content')
 
-    let rendering = Promise.resolve()
+    // The preview has its own shadow root, so a <style> in the newsletter or its template
+    // only changes the preview, and not the rest of the page.
+    const preview = dialog.find('#newsletter-preview-body')[0].attachShadow({ mode: 'open' })
+
+    // A link in the preview would leave the page and lose the newsletter.
+    preview.addEventListener('click', (e) => {
+      if (e.target.closest('a')) e.preventDefault()
+    })
+
+    let closed = false
+    dialog.on('hide.bs.modal', (e) => { closed = closed || e.target === dialog[0] })
+
+    async function send () {
+      const groups = getSelectedGroups()
+
+      if (!groups.length) return alerts.error('[[newsletter:error.no-groups]]')
+
+      const template = $template.val() || null
+      const override = isAdmin && $override.is(':checked')
+      const prefixTitle = $prefixTitle.is(':checked')
+      const blocklist = $blocklistCheck.is(':checked') ? $blocklist.val().split(/[\n, ]+/).map(e => e.trim()).filter(Boolean) : []
+
+      setSending(true)
+
+      try {
+        if (editable) {
+          subject = $subject.val()
+          await renderContent()
+        }
+
+        // Cancelled while the content was still being rendered.
+        if (closed) return
+
+        // From here on, closing the dialog doesn't stop the newsletter.
+        $cancel.text(closeLabel)
+
+        const result = await Send.request(
+          'plugins.newsletter.send',
+          { subject, body, raw, groups, override, blocklist, prefixTitle, tid, template },
+          { lostMessage: '[[newsletter:error.connection-lost-sending]]' }
+        )
+
+        if (!closed) dialog.modal('hide')
+
+        if (result.failed) {
+          alerts.alert({ type: 'warning', title: '[[global:alert.warning]]', message: `[[newsletter:alert.sent-failed, ${result.count}, ${result.failed}]]` })
+        } else {
+          alerts.success(`[[newsletter:alert.sent-count, ${result.count}]]`)
+        }
+
+        if (typeof onSent === 'function') onSent(result)
+      } catch (err) {
+        alerts.error(err)
+      }
+
+      setSending(false)
+    }
+
+    // Lock the dialog while sending. Changes made now wouldn't be in the emails.
+    function setSending (sending) {
+      dialog.find('#newsletter :input').not($subject).not($content).add($send).prop('disabled', sending)
+      $subject.add($content).prop('readonly', sending)
+
+      $send.text(sending ? sendingLabel : sendLabel)
+      if (!sending) $cancel.text(cancelLabel)
+    }
 
     // Show the preview with the selected template applied.
+    let previewId = 0
     async function displayPreview () {
+      const id = ++previewId
+      const override = isAdmin && $override.is(':checked')
+
+      let html = await benchpress.render('emails/newsletter', { body: BODY_PLACEHOLDER, topicUrl, title: config.siteTitle, override })
+      html = await translate(html)
+
+      if (id !== previewId) return
+
       const template = templates.find(t => String(t.id) === $template.val())
       const previewBody = template ? template.content.split('{body}').join(body) : body
 
-      let html = await benchpress.render('emails/newsletter', { body: BODY_PLACEHOLDER, topicUrl, title: config.siteTitle })
-      html = await translate(html)
-
-      dialog.find('#newsletter-preview-body').html(html.split(BODY_PLACEHOLDER).join(previewBody))
+      preview.innerHTML = '<style>.img-fluid { max-width: 100%; height: auto; }</style>' + html.split(BODY_PLACEHOLDER).join(previewBody)
     }
 
-    // Re-render the body after the content is edited.
-    let renderTimeout
-    function onContentInput () {
+    // Render the content field into the newsletter body, unless that's already done.
+    // Rendering can finish out of order, so only the latest one counts.
+    let isRendered = true
+    let renderId = 0
+    async function renderContent () {
       clearTimeout(renderTimeout)
 
-      rendering = new Promise(resolve => {
-        renderTimeout = setTimeout(async () => {
-          try {
-            if (isHtml) {
-              body = $content.val()
-            } else {
-              raw = $content.val()
-              body = absolutizeUrls(await socket.emit('plugins.composer.renderPreview', raw))
-            }
+      if (isRendered) return
 
-            await displayPreview()
-          } catch (err) {
-            alerts.error(err)
-          }
+      const id = ++renderId
+      const content = $content.val()
+      const html = isHtml ? content : await Send.request('plugins.composer.renderPreview', content)
 
-          resolve()
-        }, 300)
-      })
+      if (id !== renderId) return
+
+      if (!isHtml) raw = content
+      body = html
+      isRendered = true
+
+      displayPreview()
+    }
+
+    // Update the preview shortly after the content is edited.
+    let renderTimeout
+    function onContentInput () {
+      isRendered = false
+      renderId += 1
+
+      clearTimeout(renderTimeout)
+      renderTimeout = setTimeout(() => renderContent().catch(alerts.error), 300)
     }
 
     // Hide the other groups when 'everyone' is selected.
@@ -223,6 +286,7 @@ define('newsletter-send', [
     $everyone.on('change', displayCustomGroups)
     $blocklistCheck.on('change', displayBlocklist)
     $template.on('change', displayPreview)
+    $override.on('change', displayPreview)
 
     displayPreview()
 

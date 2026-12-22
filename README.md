@@ -33,12 +33,12 @@ The send dialog shows a preview, and lets you choose the groups, a template, whe
 
 - **Global email blocklist:** addresses that never receive newsletters.
 - **Templates:** HTML that wraps newsletters, with `{body}` where the newsletter goes.
-- **History:** every sent newsletter, with its recipients and sender. You can view, edit and re-send, or post one as a topic.
+- **History:** every sent newsletter, with its sender, its groups and how many users got it. You can view, edit and re-send, or post one as a topic.
 
 Grant the **Send newsletters** global privilege in *Manage > Privileges* to let non-administrators send. They can only send Markdown, which is rendered on the server, and can't override subscriptions.
 
 ## Subscriptions
 
-Users are subscribed until they opt out with the *Receive Newsletters* switch in their settings, or with the unsubscribe link in each newsletter. Newsletters include `List-Unsubscribe` headers, so mail clients' one-click unsubscribe works too.
+Users are subscribed until they opt out with the *Receive Newsletters* switch in their settings, or with the unsubscribe link in each newsletter. Newsletters include `List-Unsubscribe` headers, so mail clients' one-click unsubscribe works too. If an administrator overrides subscriptions, the email says so instead of showing the link, but the headers are still there.
 
 Banned users and users without a confirmed email (unless *Include unverified emails* is on) never receive newsletters.

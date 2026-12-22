@@ -7,7 +7,7 @@
   {{{ if editable }}}
   <div class="mb-3">
     <label class="form-label fw-semibold" for="newsletter-subject">[[newsletter:modal.subject]]</label>
-    <input type="text" class="form-control" id="newsletter-subject">
+    <input type="text" class="form-control" id="newsletter-subject" maxlength="255" placeholder="[[newsletter:modal.default-subject]]">
   </div>
   <div class="mb-3">
     <label class="form-label fw-semibold" for="newsletter-content">
