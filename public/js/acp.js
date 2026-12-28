@@ -119,8 +119,9 @@ define('admin/plugins/newsletter', [
     $('#newsletter-history').on('click', '[data-action="newsletter.view"]', oneAtATime(async function () {
       const newsletter = await Send.request('admin.Newsletter.getHistoryItem', { id: $(this).attr('data-id') })
 
-      // Sandboxed, so scripts in the body can't run in the ACP.
-      const $frame = $('<iframe sandbox class="w-100 border-0 newsletter-history-body" style="min-height: 60vh;"></iframe>')
+      // Sandboxed, so scripts in the body can't run in the ACP. It counts as part of the forum,
+      // because browsers don't show the forum's own images on other sites.
+      const $frame = $('<iframe sandbox="allow-same-origin" class="w-100 border-0 newsletter-history-body" style="min-height: 60vh;"></iframe>')
       $frame.attr('srcdoc', newsletter.body)
 
       const dialog = bootbox.dialog({

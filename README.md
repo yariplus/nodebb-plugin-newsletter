@@ -31,6 +31,8 @@ Mail clients don't play videos, so embedded videos become links.
 
 ## Administration
 
+The plugin's page in the admin control panel (ACP) is only for administrators, not for other staff with the *Settings* admin privilege.
+
 *Plugins > Newsletter* in the ACP has:
 
 - **Global email blocklist:** addresses that never receive newsletters.
